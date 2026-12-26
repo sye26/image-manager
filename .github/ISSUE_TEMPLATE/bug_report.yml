@@ -1,0 +1,43 @@
+name: Bug report / 报告问题
+description: Report unexpected behavior in ImageManager / 反馈软件异常
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use sample files. Remove personal photos, paths, EXIF and QR content from logs and screenshots.
+        请使用示例文件，隐去照片、路径、EXIF 和二维码原文等个人信息。
+  - type: input
+    id: version
+    attributes:
+      label: App version / 软件版本
+      description: See the top left of the window / 见窗口左上角
+      placeholder: v0.1.0
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Windows version and environment / Windows 版本与运行环境
+      placeholder: Windows 11 x64, desktop / browser preview
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce / 复现步骤
+      description: Include image format and approximate library size if relevant. / 可注明图片格式和图库规模。
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior / 预期结果
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior and sanitized errors / 实际结果及脱敏错误信息
+    validations:
+      required: true

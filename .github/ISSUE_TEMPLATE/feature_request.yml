@@ -1,0 +1,22 @@
+name: Feature request / 功能建议
+description: Suggest a change to ImageManager / 提出改进建议
+title: "[Feature] "
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do? / 使用场景
+      description: Describe your current workflow without private data. / 请描述当前操作流程，避免包含私人数据。
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior / 希望如何改进
+      description: What would a successful result look like? / 请描述理想的操作和结果。
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered / 其他可选方案

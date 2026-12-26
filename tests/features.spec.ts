@@ -1,0 +1,650 @@
+import { test, expect } from "@playwright/test";
+import { readFileSync } from "node:fs";
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(
+    (qr) => {
+      let entries = [
+        "2024-12-30",
+        "2025-01-01",
+        "2025-02-15",
+        "2025-02-16",
+      ].map((date, i) => ({
+        date,
+        width: [1023, 1024, 2047, 2048][i],
+        height: 512,
+        name: i + ".png",
+        hash: "hash" + i,
+        path: "album/" + i + ".png",
+        root: "album",
+        size: 42,
+        modified: 1,
+        thumb: "thumb",
+      }));
+      const handlers = new Map();
+      let callback = 0;
+      Object.assign(window, {
+        isTauri: true,
+        __TAURI_INTERNALS__: {
+          transformCallback: (fn) => {
+            handlers.set(++callback, fn);
+            return callback;
+          },
+          convertFileSrc: (path: string) =>
+            localStorage.getItem("bad-image") === path
+              ? "data:image/png;base64,YmFk"
+              : qr,
+          invoke: async (cmd, args) => {
+            if (cmd === "system_language")
+              return localStorage.getItem("test-system-language") || "zh-CN";
+            if (cmd === "load_analysis")
+              return JSON.parse(localStorage.getItem("test-results") || "{}");
+            if (cmd === "save_analysis") {
+              const all = JSON.parse(
+                localStorage.getItem("test-results") || "{}",
+              );
+              all[args.hash] = args.result;
+              localStorage.setItem("test-results", JSON.stringify(all));
+              return;
+            }
+            if (cmd === "plugin:event|listen") {
+              window.addEventListener(args.event, (e: CustomEvent) =>
+                handlers.get(args.handler)({ payload: e.detail }),
+              );
+              return args.handler;
+            }
+            if (cmd === "folders")
+              return args.dropped ? ["album", "test-drop"] : ["album"];
+            if (cmd === "scan") {
+              if (localStorage.getItem("portrait-test"))
+                return [
+                  entries.map((p, i) =>
+                    i === 2 ? { ...p, width: p.height, height: p.width } : p,
+                  ),
+                  0,
+                ];
+              if (localStorage.getItem("many"))
+                return [
+                  Array.from({ length: 4000 }, (_, i) => ({
+                    ...entries[0],
+                    path: "album/photo" + i + ".png",
+                    name: "photo" + i + ".png",
+                    hash: "photo" + i,
+                  })),
+                  0,
+                ];
+              if (localStorage.getItem("similar-test"))
+                return [
+                  entries.map((p, i) => ({
+                    ...p,
+                    width: 512 + i * 100,
+                    height: 512 + i * 100,
+                  })),
+                  0,
+                ];
+              if (localStorage.getItem("duplicates"))
+                return [
+                  entries.map((p, i) => ({
+                    ...p,
+                    hash: "same",
+                    path: "E:\\相册\\子目录\\" + i + "\\" + p.name,
+                  })),
+                  0,
+                ];
+              return [entries, 0];
+            }
+            if (cmd === "recycle") {
+              entries = entries.filter((p) => args.items[p.path] !== p.hash);
+              return;
+            }
+            throw Error(cmd);
+          },
+        },
+      });
+    },
+    "data:image/png;base64," + readFileSync("tests/qr.png").toString("base64"),
+  );
+  await page.goto("http://127.0.0.1:1421");
+  await expect(page.locator(".photo")).toHaveCount(4);
+});
+test("browse sorted and filtered photos during analysis and stop it", async ({
+  page,
+}) => {
+  await page.getByLabel("年份").selectOption("2025");
+  await page.getByLabel("排序").selectOption("日期升序");
+  await page.getByText("AI 分析").click();
+  await expect(page.locator(".analysis-bar")).toContainText("/ 3");
+  await expect(page.locator(".shade")).toHaveCount(0);
+  await page.locator(".photo img").first().click();
+  const first = page.getByRole("button", { name: "上一张" });
+  const next = page.getByRole("button", { name: "下一张" });
+  await expect(first).toBeDisabled();
+  await expect(page.locator(".meta strong")).toHaveText("1.png");
+  await next.click();
+  await expect(page.locator(".viewer span")).toHaveText("2 / 3");
+  await page.keyboard.press("ArrowRight");
+  await expect(next).toBeDisabled();
+  await expect(page.locator(".meta strong")).toHaveText("3.png");
+  await first.click();
+  await page.keyboard.press("ArrowLeft");
+  await expect(first).toBeDisabled();
+  await page.locator(".meta input").fill("标记");
+  await page.keyboard.press("ArrowRight");
+  await expect(page.locator(".meta strong")).toHaveText("1.png");
+  await page.locator(".meta form button").click();
+  await page.keyboard.press("Escape");
+  await page.getByText("停止分析").click();
+  await expect(page.locator(".analysis-bar")).toHaveCount(0);
+  await expect(page.locator(".toast")).toContainText("已停止");
+  await expect(page.getByText("AI 分析")).toBeEnabled();
+});
+test("default skips saved results after restart and force applies only once to the selection", async ({
+  page,
+}) => {
+  await page.evaluate(() =>
+    localStorage.setItem(
+      "test-results",
+      JSON.stringify({
+        hash0: { labels: ["旧记录0"] },
+        hash1: { labels: ["旧记录1"] },
+        hash2: { labels: ["旧记录2"] },
+      }),
+    ),
+  );
+  await page.reload();
+  const start = page.getByRole("button", { name: "AI 分析", exact: true });
+  const saved = () =>
+    page.evaluate(() => JSON.parse(localStorage.getItem("test-results")!));
+  await page.getByLabel("年份").selectOption("2025");
+  await start.click();
+  await expect(page.locator(".toast")).toContainText(
+    "完成 1 张，跳过已分析 2 张",
+    { timeout: 20000 },
+  );
+  expect((await saved()).hash1.labels).toEqual(["旧记录1"]);
+  expect((await saved()).hash3.labels).toContain("二维码");
+  await page.reload();
+  await start.click();
+  await expect(page.locator(".toast")).toContainText("均已分析");
+  await expect(page.locator(".analysis-bar")).toHaveCount(0);
+  await page
+    .locator(".photo")
+    .filter({ hasText: "1.png" })
+    .locator(".tick")
+    .click();
+  await page.getByRole("button", { name: "分析选项" }).click();
+  await page.getByRole("button", { name: "强制重新分析" }).click();
+  await expect(page.locator(".toast")).toContainText("完成 1 张", {
+    timeout: 20000,
+  });
+  const next = await saved();
+  expect(next.hash1.labels).toContain("二维码");
+  expect(next.hash2.labels).toEqual(["旧记录2"]);
+  await start.click();
+  await expect(page.locator(".toast")).toContainText("均已分析");
+});
+test("identical copies share one analysis and a stopped forced run retains saved data", async ({
+  page,
+}) => {
+  await page.evaluate(() => localStorage.setItem("duplicates", "yes"));
+  await page.reload();
+  const start = page.getByRole("button", { name: "AI 分析", exact: true });
+  await start.click();
+  await expect(page.locator(".toast")).toContainText(
+    "完成 1 张，合并重复图片 3 张",
+    { timeout: 20000 },
+  );
+  await page.getByRole("button", { name: "分析选项" }).click();
+  await page.getByRole("button", { name: "强制重新分析" }).click();
+  await page.getByText("停止分析").click();
+  await start.click();
+  await expect(page.locator(".toast")).toContainText("均已分析");
+});
+test("analysis status works with dimensions, dates and both thumbnail views", async ({
+  page,
+}) => {
+  await page.evaluate(() =>
+    localStorage.setItem(
+      "test-results",
+      JSON.stringify({
+        hash1: { labels: ["暖色调", "明亮", "人脸", "二维码"], qr: "sample" },
+        hash2: { labels: [], error: "图片读取失败" },
+      }),
+    ),
+  );
+  await page.reload();
+  const status = page.getByLabel("AI 分析状态");
+  const photos = page.locator(".photo");
+  await status.selectOption("已分析");
+  await expect(photos).toHaveCount(1);
+  await expect(page.locator(".grid .thumbnail .ai-labels span")).toHaveText([
+    "暖色调",
+    "明亮",
+    "人脸",
+    "二维码",
+  ]);
+  await page.getByTitle("列表视图").click();
+  await expect(page.locator(".rows .thumbnail .ai-labels span")).toHaveCount(4);
+  await page.locator(".thumbnail img").click();
+  await expect(page.locator(".meta strong")).toHaveText("1.png");
+  await page.keyboard.press("Escape");
+  await status.selectOption("未分析");
+  await expect(photos).toHaveCount(2);
+  await page.getByLabel("年份").selectOption("2025");
+  await expect(photos).toHaveCount(1);
+  await page.getByLabel("尺寸", { exact: true }).selectOption("中图");
+  await expect(photos).toHaveCount(0);
+  await status.selectOption("分析失败");
+  await expect(photos).toHaveCount(1);
+  await expect(page.locator(".failure-badge")).toHaveText("分析失败");
+  await page.getByText("重置筛选", { exact: true }).click();
+  await expect(photos).toHaveCount(4);
+  await expect(status).toHaveValue("");
+});
+test("a failed forced scan keeps labels, persists failure, then retries successfully", async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    localStorage.setItem(
+      "test-results",
+      JSON.stringify({ hash3: { labels: ["暖色调"] } }),
+    );
+    localStorage.setItem("bad-image", "album/3.png");
+  });
+  await page.reload();
+  await page.locator(".tick").first().click();
+  await page.getByRole("button", { name: "分析选项" }).click();
+  await page.getByRole("button", { name: "强制重新分析" }).click();
+  await expect(page.locator(".toast")).toContainText("失败 1 张", {
+    timeout: 15000,
+  });
+  await page.evaluate(() => localStorage.removeItem("bad-image"));
+  await page.reload();
+  const status = page.getByLabel("AI 分析状态");
+  await status.selectOption("分析失败");
+  await expect(page.locator(".photo")).toHaveCount(1);
+  await expect(page.locator(".ai-labels")).toHaveText("暖色调");
+  await page.locator(".thumbnail img").click();
+  await expect(page.locator(".analysis-error")).toContainText("分析失败");
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "AI 分析", exact: true }).click();
+  await expect(page.locator(".toast")).toContainText("完成 1 张", {
+    timeout: 15000,
+  });
+  await expect(page.locator(".photo")).toHaveCount(0);
+  await status.selectOption("已分析");
+  await expect(page.locator(".ai-labels")).toContainText("二维码");
+  await expect(page.locator(".failure-badge")).toHaveCount(0);
+});
+test("desktop drag overlay and folder import", async ({ page }) => {
+  const send = (stage: string) =>
+    page.evaluate(
+      (stage) =>
+        window.dispatchEvent(new CustomEvent("folder-drag", { detail: stage })),
+      stage,
+    );
+  await send("enter");
+  await expect(page.locator(".drop-cover")).toBeVisible();
+  await send("leave");
+  await expect(page.locator(".drop-cover")).toBeHidden();
+  await send("enter");
+  await send("drop");
+  await expect(page.locator(".drop-cover")).toBeHidden();
+  await expect(page.getByTitle("test-drop")).toBeVisible();
+});
+test("inclusive long edge range supports portrait photos, open bounds and reset", async ({
+  page,
+}) => {
+  await page.evaluate(() => localStorage.setItem("portrait-test", "1"));
+  await page.reload();
+  const size = page.getByLabel("尺寸", { exact: true }),
+    photos = page.locator(".photo");
+  await size.selectOption({ label: "自定义长边范围" });
+  const min = page.getByLabel("最小长边"),
+    max = page.getByLabel("最大长边");
+  await expect(photos).toHaveCount(4);
+  await min.fill("1024");
+  await expect(photos).toHaveCount(3);
+  await max.fill("2047");
+  await expect(photos).toHaveCount(2);
+  await min.fill("2047");
+  await expect(photos).toHaveCount(1);
+  await expect(photos).toContainText("2.png");
+  await min.fill("2048");
+  await expect(page.getByRole("alert")).toContainText("最小值不能大于最大值");
+  await expect(photos).toHaveCount(0);
+  await min.clear();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await expect(photos).toHaveCount(3);
+  await page.getByLabel("年份").selectOption("2025");
+  await page.getByTitle("列表视图").click();
+  await expect(page.locator(".rows .photo")).toHaveCount(2);
+  await page.locator(".language-toggle").click();
+  await expect(page.getByLabel("Maximum long edge")).toHaveValue("2047");
+  await page.getByText("Reset filters", { exact: true }).click();
+  await expect(photos).toHaveCount(4);
+  await page
+    .getByLabel("Size", { exact: true })
+    .selectOption({ label: "Custom long edge range" });
+  await expect(page.getByLabel("Maximum long edge")).toHaveValue("");
+});
+test("dimensions, date precision and reset", async ({ page }) => {
+  await page.setViewportSize({ width: 1000, height: 660 });
+  await page.getByTitle("列表视图").click();
+  const size = page.getByLabel("尺寸", { exact: true }),
+    rows = page.locator(".rows .photo");
+  for (const [key, count] of [
+    ["大图", 1],
+    ["中图", 2],
+    ["小图", 1],
+  ] as const) {
+    await size.selectOption(key);
+    await expect(rows).toHaveCount(count);
+  }
+  await size.selectOption("自定义");
+  await page.getByLabel("宽度").fill("2048");
+  await page.getByLabel("高度").fill("512");
+  await expect(rows).toHaveCount(1);
+  await page.getByLabel("高度").fill("513");
+  await expect(rows).toHaveCount(0);
+  await page.getByText("重置全部筛选").click();
+  await page.getByLabel("年份").selectOption("2025");
+  await expect(rows).toHaveCount(3);
+  await page.getByLabel("月份").selectOption("02");
+  await expect(rows).toHaveCount(2);
+  await page.getByLabel("日", { exact: true }).selectOption("15");
+  await expect(rows).toHaveCount(1);
+  await expect(rows).toContainText("2.png");
+  await size.selectOption("中图");
+  await page.getByTitle("网格视图").click();
+  await expect(page.locator(".grid .photo")).toHaveCount(1);
+  await page.getByLabel("年份").selectOption("2024");
+  await expect(page.getByLabel("月份")).toHaveValue("");
+  await expect(page.getByLabel("日", { exact: true })).toBeDisabled();
+  await page.getByText("重置筛选", { exact: true }).click();
+  await expect(page.locator(".photo")).toHaveCount(4);
+});
+test("qr preview, copy and re-read", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.locator(".tick").first().click();
+  await page.getByText("AI 分析").click();
+  await expect(page.locator(".toast")).toContainText("完成 1 张", {
+    timeout: 30000,
+  });
+  const value = "https://example.com/gallery?id=42";
+  await page.locator(".photo img").first().click();
+  await expect(page.locator(".qr pre")).toHaveText(value);
+  await page.getByText("复制内容").click();
+  await expect(page.getByText("已复制")).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(value);
+  expect(
+    await page.evaluate(
+      () => JSON.parse(localStorage.getItem("test-results")!).hash3.qr,
+    ),
+  ).toBe(value);
+  await page.reload();
+  await page.locator(".photo img").first().click();
+  await expect(page.locator(".qr pre")).toHaveText(value);
+});
+test("cancel, single and batch recycle with simulated native calls", async ({
+  page,
+}) => {
+  await page.locator(".photo img").first().click();
+  await page.getByText("删除", { exact: true }).click();
+  await page.getByText("取消", { exact: true }).click();
+  await expect(page.locator(".photo")).toHaveCount(4);
+  await page.getByText("删除", { exact: true }).click();
+  await page.getByText("继续", { exact: true }).click();
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".meta")).toBeVisible();
+  await expect(page.locator(".photo")).toHaveCount(4);
+  await page.getByText("删除", { exact: true }).click();
+  await page.getByText("继续", { exact: true }).click();
+  await page.getByText("移到回收站", { exact: true }).click();
+  await expect(page.locator(".photo")).toHaveCount(3);
+  await expect(page.locator(".meta strong")).toHaveText("2.png");
+  await page.keyboard.press("Escape");
+  await page.getByTitle("全选").click();
+  await page.getByText("删除", { exact: true }).click();
+  await expect(page.locator(".delete-list div")).toHaveCount(3);
+  await page.getByText("继续", { exact: true }).click();
+  await page.getByText("移到回收站", { exact: true }).click();
+  await expect(page.locator(".photo")).toHaveCount(0);
+});
+test("only decoded nonblank QR text counts after reload", async ({ page }) => {
+  await page.evaluate(() => {
+    localStorage.setItem(
+      "test-results",
+      JSON.stringify({
+        hash0: { labels: ["暖色调", "二维码"], qr: "  \n " },
+        hash1: { labels: ["二维码"] },
+        hash2: { labels: ["二维码"], qr: "内容" },
+      }),
+    );
+    localStorage.setItem(
+      "marks",
+      JSON.stringify({
+        "album/3.png|hash3": { ai: ["二维码", "人脸"], tags: ["二维码"] },
+      }),
+    );
+  });
+  await page.reload();
+  await page.getByText("AI 分类").click();
+  await page
+    .locator("main>.chips")
+    .getByText("二维码", { exact: true })
+    .click();
+  await expect(page.locator(".photo")).toHaveCount(1);
+  await expect(page.locator(".caption span")).toHaveText("2.png");
+  await page.locator(".photo img").click();
+  await expect(page.locator(".qr pre")).toHaveText("内容");
+});
+test("duplicate directories are full paths and folder removal requires confirmation", async ({
+  page,
+}) => {
+  await page.evaluate(() => localStorage.setItem("duplicates", "yes"));
+  await page.reload();
+  await page.getByText("重复图片").click();
+  await expect(page.locator(".parent-path").first()).toHaveText(
+    "E:\\相册\\子目录\\0",
+  );
+  await page.getByTitle("列表视图").click();
+  await expect(page.locator(".parent-path").last()).toHaveText(
+    "E:\\相册\\子目录\\3",
+  );
+  await page.locator(".folder").hover();
+  await page.getByTitle("移出图库").click();
+  await page.getByText("继续", { exact: true }).click();
+  await expect(page.getByText("确认移出", { exact: true })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".photo")).toHaveCount(4);
+});
+test("tag removal can be cancelled and must be confirmed", async ({ page }) => {
+  await page.locator(".photo img").first().click();
+  await page.locator(".meta input").fill("标签测试");
+  await page.locator(".meta form button").click();
+  const tag = page.getByTitle("删除标签 标签测试");
+  await tag.click();
+  await page.getByText("取消", { exact: true }).click();
+  await tag.click();
+  await page.getByText("继续", { exact: true }).click();
+  await page.getByText("确认删除标签").click();
+  await expect(tag).toHaveCount(0);
+});
+test("zoom, drag, reset, fullscreen and navigate", async ({ page }) => {
+  await page.locator(".photo img").first().click();
+  const image = page.locator(".viewer img");
+  await page.getByTitle("放大").click();
+  await expect(image).toHaveCSS("transform", /matrix\(1\.25/);
+  const box = await page.locator(".viewer").boundingBox();
+  const x = box!.x + box!.width / 2,
+    y = box!.y + box!.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 55, y);
+  await page.mouse.up();
+  await expect(image).toHaveCSS("transform", /55, 0\)/);
+  await page.getByTitle("适应窗口").click();
+  await page.mouse.move(x, y);
+  await page.mouse.wheel(0, -120);
+  await expect(image).not.toHaveCSS("transform", "matrix(1, 0, 0, 1, 0, 0)");
+  await page.getByTitle("全屏查看").click();
+  await expect(page.getByTitle("退出全屏")).toBeVisible();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.locator(".viewer span")).toHaveText("2 / 4");
+  await page.getByTitle("退出全屏").click();
+  await expect(page.locator(".meta")).toBeVisible();
+});
+test("virtualizes 4000 files and persists grid size", async ({ page }) => {
+  await page.evaluate(() => localStorage.setItem("many", "yes"));
+  await page.reload();
+  await expect(page.locator(".title b")).toHaveText("4000");
+  expect(await page.locator(".photo").count()).toBeLessThan(100);
+  const range = page.getByLabel("缩略图大小", { exact: true });
+  await range.focus();
+  await range.press("End");
+  await expect(range).toHaveValue("320");
+  await page
+    .locator(".content")
+    .evaluate((el) => (el.scrollTop = el.scrollHeight));
+  await expect(page.getByText("photo3999.png", { exact: true })).toBeVisible();
+  await page.getByTitle("列表视图").click();
+  await page
+    .locator(".content")
+    .evaluate((el) => (el.scrollTop = el.scrollHeight));
+  await expect(
+    page.locator(".rows").getByText("photo3999.png", { exact: true }),
+  ).toBeVisible();
+  await page.reload();
+  await expect(range).toHaveValue("320");
+});
+test("similarity grouping, side by side comparison, keep rules and deletion safeguard", async ({
+  page,
+}) => {
+  await page.evaluate(() => localStorage.setItem("similar-test", "yes"));
+  await page.reload();
+  await page.getByRole("button", { name: /^相似图片/ }).click();
+  await page.getByRole("button", { name: "检测相似图片" }).click();
+  await expect(page.locator(".photo")).toHaveCount(4);
+  await expect(
+    page.locator(".photo").filter({ hasText: "推荐保留" }),
+  ).toContainText("3.png");
+  await page.getByTitle("图片对比").first().click();
+  await expect(page.locator(".pair img")).toHaveCount(2);
+  await page.getByText("改为保留这张").click();
+  await page.keyboard.press("Escape");
+  await page.getByText("每组保留一张", { exact: false }).click();
+  await expect(page.locator(".photo.selected")).toHaveCount(3);
+  await expect(page.locator(".photo:not(.selected)")).toContainText(
+    "已指定保留",
+  );
+  await page.getByTitle("全选").click();
+  await page.getByText("删除", { exact: true }).click();
+  await expect(page.locator(".toast")).toContainText("至少保留一张");
+  await expect(page.locator(".removal")).toHaveCount(0);
+});
+test("background task pause, continue and recover after reload", async ({
+  page,
+}) => {
+  await page.getByText("AI 分析", { exact: true }).click();
+  await page.locator(".analysis-bar").getByText("暂停").click();
+  await page.getByRole("button", { name: /^后台任务/ }).click();
+  await expect(page.locator(".tasks")).toContainText("已暂停");
+  await page.locator(".tasks").getByText("继续", { exact: true }).click();
+  await page.locator(".tasks").getByText("暂停", { exact: true }).click();
+  await page.reload();
+  await page.getByRole("button", { name: /^后台任务/ }).click();
+  await page.getByText("继续上次任务").click();
+  await expect(page.locator(".tasks")).toContainText("已完成", {
+    timeout: 18000,
+  });
+});
+test("retry from task manager processes failed files", async ({ page }) => {
+  await page.evaluate(() => localStorage.setItem("bad-image", "album/3.png"));
+  await page.locator(".tick").first().click();
+  await page.getByText("AI 分析", { exact: true }).click();
+  await page.getByRole("button", { name: /^后台任务/ }).click();
+  await expect(page.locator(".tasks")).toContainText("有失败");
+  await page.evaluate(() => localStorage.removeItem("bad-image"));
+  await page.getByText("重试失败项").click();
+  await expect(page.locator(".tasks")).toContainText("成功 1");
+});
+test("Windows language, manual override and return to system default", async ({
+  page,
+}) => {
+  await page.evaluate(() => localStorage.setItem("test-system-language", "en"));
+  await page.reload();
+  await expect(page.locator("h1")).toHaveText("All photos");
+  await page.locator(".language-toggle").click();
+  await page.reload();
+  await expect(page.locator("h1")).toHaveText("全部图片");
+  await page.locator(".settings-link").click();
+  const choice = page.locator(".preferences select").first();
+  await expect(choice).toHaveValue("zh-CN");
+  await choice.selectOption("system");
+  await expect(page.locator("h1")).toHaveText("All photos");
+  await expect(choice).toHaveValue("system");
+  await choice.selectOption("en");
+  await expect(choice).toHaveValue("en");
+  await choice.selectOption("system");
+  await page.evaluate(() => {
+    localStorage.setItem("test-system-language", "zh-CN");
+    window.dispatchEvent(new Event("focus"));
+  });
+  await expect(page.locator("h1")).toHaveText("全部图片");
+  await page.reload();
+  await expect(page.locator("h1")).toHaveText("全部图片");
+});
+test("switch language in place and persist settings", async ({ page }) => {
+  await page.setViewportSize({ width: 1000, height: 660 });
+  await page.getByLabel("尺寸", { exact: true }).selectOption("中图");
+  await page.getByRole("button", { name: "English", exact: true }).click();
+  await expect(page.locator("h1")).toHaveText("All photos");
+  await expect(page.locator(".photo")).toHaveCount(2);
+  await expect(page.getByLabel("Size", { exact: true })).toHaveValue("中图");
+  await expect(page.locator("header").getByText("Add folder")).toBeInViewport();
+  await page.screenshot({ path: "test-results/english.png" });
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  const panel = page.locator(".preferences");
+  await panel.getByLabel("Photo view").selectOption("list");
+  await panel.locator("input").fill("224");
+  await panel.getByLabel("Similarity threshold").selectOption("98");
+  await panel.getByLabel("Language").selectOption("zh-CN");
+  await expect(page.locator(".modal h2")).toHaveText("设置中心");
+  await panel.getByLabel("界面语言").selectOption("en");
+  await page.screenshot({ path: "test-results/settings.png" });
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expect(page.locator(".rows .photo")).toHaveCount(4);
+  await expect(page.getByLabel("Thumbnail size")).toHaveValue("224");
+  await page.locator("aside").getByText("Similar photos").click();
+  await expect(page.getByLabel("Similarity threshold")).toHaveValue("98");
+  await page.locator(".language-toggle").click();
+  await expect(page.locator("h1")).toHaveText("相似图片");
+});
+test("translate saved labels and preserve QR content and user tags", async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    localStorage.setItem("language", "en");
+    localStorage.setItem(
+      "test-results",
+      JSON.stringify({ hash1: { labels: ["人脸", "二维码"], qr: "原文" } }),
+    );
+    localStorage.setItem(
+      "marks",
+      JSON.stringify({ "album/1.png|hash1": { tags: ["日期"] } }),
+    );
+  });
+  await page.reload();
+  await page.locator(".search input").fill("Face");
+  await expect(page.locator(".photo")).toHaveCount(1);
+  await expect(page.locator(".ai-labels")).toContainText("QR code");
+  await page.locator(".photo img").click();
+  await expect(page.locator(".meta")).toContainText("Photo details");
+  await expect(page.locator(".meta")).toContainText("日期");
+  await expect(page.locator(".qr pre")).toHaveText("原文");
+  await page.locator(".meta").getByText("Delete", { exact: true }).click();
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await expect(page.locator(".removal")).toContainText("Move to Recycle Bin");
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
+});

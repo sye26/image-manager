@@ -1,0 +1,43 @@
+{
+  "productName": "ImageManager",
+  "version": "0.1.0",
+  "identifier": "local.sheet9.imagemanager",
+  "build": {
+    "beforeDevCommand": "pnpm dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "pnpm build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "ImageManager",
+        "dragDropEnabled": true,
+        "width": 1360,
+        "height": 860,
+        "minWidth": 1000,
+        "minHeight": 660
+      }
+    ],
+    "security": {
+      "capabilities": [
+        {
+          "identifier": "gallery-events",
+          "windows": ["main"],
+          "permissions": ["core:event:allow-listen", "core:event:allow-unlisten"]
+        }
+      ],
+      "assetProtocol": {
+        "enable": true,
+        "scope": []
+      },
+      "csp": "default-src 'self'; img-src 'self' asset: http://asset.localhost blob: data:; connect-src ipc: http://ipc.localhost 'self' http://asset.localhost asset:; style-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval'"
+    }
+  },
+  "bundle": {
+    "active": false,
+    "icon": [
+      "icons/icon.ico"
+    ]
+  }
+}
