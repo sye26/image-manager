@@ -26,7 +26,7 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
-      - uses: pnpm/action-setup@v5
+      - uses: pnpm/action-setup@v6
         with:
           cache: true
       - name: Prepare Rust
@@ -80,7 +80,7 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
-      - uses: pnpm/action-setup@v5
+      - uses: pnpm/action-setup@v6
       - run: pnpm audit --audit-level=high
       - run: cargo install cargo-audit --locked
       - run: cargo audit --file src-tauri/Cargo.lock
