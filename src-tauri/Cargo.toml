@@ -19,7 +19,7 @@ kamadak-exif="0.6"
 image= {version="0.25",default-features=false,features= ["jpeg", "png", "gif", "bmp", "webp"] }
 
 base64="0.22"
-windows = { version="0.62", features= ["Win32_Globalization", "Win32_System_Com", "Win32_UI_Shell", "Win32_Storage_FileSystem"] }
+windows = { version="0.101", features= ["Win32_Globalization", "Win32_System_Com", "Win32_UI_Shell", "Win32_Storage_FileSystem"] }
 
 [profile.dev.package.image]
 opt-level = 2
