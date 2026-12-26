@@ -1,0 +1,93 @@
+<p align="center">
+  <img src="public/logo.svg" width="80" alt="ImageManager">
+</p>
+
+<h1 align="center">ImageManager</h1>
+
+<p align="center">
+  <img src="docs/project-info.svg" alt="v0.1.0 · Windows x64 · Tauri 2 · React 19 · Apache-2.0">
+</p>
+
+[简体中文](README.zh-CN.md) · [Run from source](#run-from-source) · [Privacy](PRIVACY.md#english) · [Changelog](CHANGELOG.md) · [Roadmap](ROADMAP.md) · [Contributing](CONTRIBUTING.md)
+
+**A local photo library for Windows.** Browse several folders together, find related photos and compare copies before deciding what to keep. ImageManager leaves originals in place when you add folders. Face detection, QR decoding and color analysis run on your device.
+
+![ImageManager gallery with date groups, AI labels and filters](docs/screenshots/gallery-en.png)
+
+## What you can do
+
+| Task | How it works |
+| --- | --- |
+| Browse a library | Drag in folders, switch between grid and list, then use Ctrl+K to search files, paths, cameras or tags. |
+| Narrow a selection | Combine AI status, date and dimensions. **Custom long edge range** includes both limits. Leave either bound blank for a one-sided filter. Capture dates fall back to file modification dates. |
+| Analyze photos | **AI analysis** uses the selection or the current results. Completed photos are skipped by default. A QR label requires readable content. Pause, resume or retry from **Background tasks**. |
+| Compare copies | **Duplicates** groups matching SHA-256 hashes. **Similar photos** compares thumbnails and aspect ratios. Zoom together and choose a keeper. Cropping and rotation can affect matches. |
+| Export | Copy originals or rename, resize, convert and watermark copies. Conversions strip EXIF and flatten animations. CSV reports contain full paths and tags. |
+
+**Before deleting:** Hiding a photo or removing a folder preserves the original. Desktop deletion asks twice and requests the Windows Recycle Bin. Cancel any Windows prompt for permanent deletion if you need recovery.
+
+## Screenshots
+
+The screenshots use synthetic sample images. Expand a view to see it at full size.
+
+<details>
+<summary>Photo viewer and local analysis</summary>
+
+![Photo viewer and local analysis](docs/screenshots/detail-en.png)
+
+</details>
+
+<details>
+<summary>Compare similar photos and choose a keeper</summary>
+
+![Compare similar photos and choose a keeper](docs/screenshots/compare-en.png)
+
+</details>
+
+<details>
+<summary>Background tasks and analysis progress</summary>
+
+![Background tasks and analysis progress](docs/screenshots/tasks-en.png)
+
+</details>
+
+<details>
+<summary>Language, layout and similarity settings</summary>
+
+![Language, layout and similarity settings](docs/screenshots/settings-en.png)
+
+</details>
+
+## Run from source
+
+Use Windows 10 or 11 x64 with Node.js 24, pnpm 11.22.0, stable Rust MSVC, Visual Studio Build Tools with **Desktop development with C++**, the Windows SDK and WebView2 Runtime. The UI tests use Microsoft Edge.
+
+```powershell
+pnpm install --frozen-lockfile
+pnpm tauri dev
+```
+
+1. Drag one or more folders into the window or click **Add folder**. Scanning includes JPG, PNG, WebP, GIF and BMP files in subfolders.
+2. Use the toolbar to switch languages. By default, Chinese Windows display languages use Simplified Chinese and other languages use English. Choose **Settings → Language → System default** to restore automatic selection.
+3. Select a few photos and run **AI analysis**. Double-click the open image to switch zoom levels and use the arrow keys to browse.
+
+## Build and test
+
+```powershell
+pnpm test
+pnpm tauri build --no-bundle
+```
+
+The executable is generated at `src-tauri/target/release/image-manager.exe`. See the [Windows workflow](.github/workflows/windows.yml) for the automated checks.
+
+## Troubleshooting
+
+- **Port already in use:** `pnpm tauri dev` starts Vite on port 1420. Stop a separate dev server first. The test preview uses port 1421.
+- **Folders missing after refreshing a browser preview:** Select folders again or use the desktop app for persistent folder indexing.
+- **Previously analyzed files skipped:** Open the arrow next to **AI analysis** and choose **Force reanalysis**.
+
+## Data and licensing
+
+The Windows data directory is `%LOCALAPPDATA%\local.sheet9.imagemanager`. Decoded QR text and previews can remain after a folder is removed. See [Privacy](PRIVACY.md#english) for storage locations and reset instructions.
+
+ImageManager uses the [Apache License 2.0](LICENSE). See [third-party notices](THIRD_PARTY_NOTICES.md) for libraries, model files and their licenses.

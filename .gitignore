@@ -1,0 +1,51 @@
+# pnpm and Vite
+node_modules/
+.pnpm-store/
+.vite/
+dist/
+*.tsbuildinfo
+
+# Tauri and Cargo. Keep Cargo.lock, pnpm-lock.yaml and source icons.
+/src-tauri/target/
+/src-tauri/gen/
+/target/
+.generated/
+
+# Test output and local diagnostics
+test-results/
+playwright-report/
+blob-report/
+coverage/
+*.log
+*.dmp
+
+# Local configuration, signing material and credentials
+.env
+.env.*
+!.env.example
+*.local
+.npmrc
+*.pem
+*.key
+*.pfx
+*.p12
+/src-tauri/.cargo/config.toml
+/.cargo/config.toml
+
+# Local library copies and reports. Keep the fixtures in tests/.
+/local.sheet9.imagemanager/
+/exports/
+/图片报告_*.csv
+/Photo_report_*.csv
+
+# Editor and OS metadata
+.idea/
+.vscode/
+.vs/
+*.suo
+*.user
+*.swp
+*~
+.DS_Store
+Thumbs.db
+Desktop.ini

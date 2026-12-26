@@ -1,0 +1,14 @@
+# Changelog / 更新日志
+
+[English overview](README.md) · [中文说明](README.zh-CN.md) · [Roadmap](ROADMAP.md)
+
+## Unreleased / 尚未发布
+
+### 0.1.0 development snapshot / 0.1.0 开发版
+
+- **Library / 图库** — Index multiple folders, read EXIF, filter by date, long edge, resolution and analysis status, and browse virtualized grids and lists. 支持多目录拖放、元数据读取、组合筛选和虚拟滚动。
+- **Local analysis / 本地分析** — Detect faces, decode QR text and classify colors. Reuse successful results by file hash and resume interrupted analysis. 仅记录解码成功的二维码，默认跳过已分析图片，支持暂停、恢复、失败重试和强制重跑。
+- **Review / 整理** — Group identical files, compare similar images with linked zoom and choose which copy to keep. 精确查重与相似图分组独立展示，删除前两次确认。
+- **Export / 导出** — Copy originals, generate CSV reports, rename, resize, convert and watermark copies. 支持原图、报告及批量处理后的副本导出。
+- **Interface / 界面** — Follow the Windows display language, switch between English and Simplified Chinese, and show the app version in the sidebar. 设置中心可调整语言、视图、缩略图大小和相似度阈值。
+- **Development / 开发** — Update Vite from 7.2.2 to 7.3.8. Add Windows build checks, dependency audits, Dependabot, bilingual issue forms and documentation. 更新开发依赖和持续集成，补充隐私、许可及双语操作截图。
