@@ -372,8 +372,9 @@ function App({ initialData }: { initialData: Marks }) {
       }
       showProgress(tr("正在查找图片"));
       await flush();
-      const [all, n, moves = []] =
-        await invoke<[Photo[], number, [string, string][]]>("scan");
+      const [all, n, moves = []] = await invoke<
+        [Photo[], number, [string, string][]]
+      >("scan", { silent });
       if (moves.length) setMarks((old) => relocate(old, moves));
       setIncomplete(n > 0);
       setPhotos(all);
@@ -437,10 +438,19 @@ function App({ initialData }: { initialData: Marks }) {
     wait("");
     if (n) say(tr("跳过") + " " + photoCount(n, "张图片"));
   }
+  const [compact, setCompact] = useState(
+    () => localStorage.getItem("sidebar-density") !== "standard",
+  );
   const visible = useMemo(
     () => photos.filter((p) => !marks[id(p)]?.hidden),
     [photos, marks],
   );
+  const folderCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const photo of visible)
+      counts.set(photo.root, (counts.get(photo.root) ?? 0) + 1);
+    return counts;
+  }, [visible]);
   const isFavorite = (p: Photo) => !!marks[id(p)]?.favorite;
   const { freq, similarRows, exactRows } = useMemo(() => {
     const freq = new Map<string, number>();
@@ -886,7 +896,7 @@ function App({ initialData }: { initialData: Marks }) {
           e.target.value = "";
         }}
       />
-      <aside>
+      <aside className={compact ? "compact" : undefined}>
         <div className="logo">
           <img src="/logo.svg" alt="" />
           <div>
@@ -943,7 +953,7 @@ function App({ initialData }: { initialData: Marks }) {
               >
                 <Folder />
                 <span>{tail(r)}</span>
-                <small>{visible.filter((p) => p.root === r).length}</small>
+                <small>{folderCounts.get(r) ?? 0}</small>
               </button>
               <button
                 disabled={!!progress}
@@ -1780,6 +1790,14 @@ function App({ initialData }: { initialData: Marks }) {
               />
             ) : dialog === "设置中心" ? (
               <SettingsPanel
+                compact={compact}
+                setCompact={(enabled) => {
+                  setCompact(enabled);
+                  localStorage.setItem(
+                    "sidebar-density",
+                    enabled ? "compact" : "standard",
+                  );
+                }}
                 list={list}
                 size={size}
                 threshold={threshold}

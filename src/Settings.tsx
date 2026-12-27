@@ -1,4 +1,4 @@
-import { Languages, LayoutGrid, Images, Layers } from "lucide-react";
+import { Languages, PanelLeft, LayoutGrid, Images, Layers } from "lucide-react";
 import {
   useLanguagePreference,
   setLanguage,
@@ -14,9 +14,13 @@ export function SettingsPanel({
   setList,
   setSize,
   setThreshold,
+  compact,
+  setCompact,
   children,
 }: {
   children: React.ReactNode;
+  compact: boolean;
+  setCompact: (enabled: boolean) => void;
   list: boolean;
   size: number;
   threshold: number;
@@ -75,6 +79,17 @@ export function SettingsPanel({
               {t}%
             </option>
           ))}
+        </select>
+      </label>
+      <label>
+        <PanelLeft />
+        {tr("侧栏间距")}
+        <select
+          value={compact ? "compact" : "standard"}
+          onChange={(e) => setCompact(e.target.value === "compact")}
+        >
+          <option value="compact">{tr("紧凑")}</option>
+          <option value="standard">{tr("标准")}</option>
         </select>
       </label>
       {children}

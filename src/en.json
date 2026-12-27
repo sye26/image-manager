@@ -1,4 +1,7 @@
 {
+  "侧栏间距": "Sidebar spacing",
+  "紧凑": "Compact",
+  "标准": "Standard",
   "全部图片": "All photos",
   "我的收藏": "Favorites",
   "重复图片": "Duplicates",
@@ -57,7 +60,7 @@
   "后台任务": "Background tasks",
   "可恢复": "Resume",
   "文件夹": "Folders",
-  "拖入文件夹即可添加": "Drop folders here to add them",
+  "拖入文件夹即可添加": "Drop folders here",
   "本地图库": "Local library",
   "关于图库": "About the library",
   "关于": "About",

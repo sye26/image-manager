@@ -28,6 +28,8 @@
 
 ## Using 0.2.0 on Windows
 
+The sidebar defaults to **Compact**. Choose **Settings → Sidebar spacing → Standard** for more room between rows. Only the folder list scrolls when it fills the available space, keeping Settings within reach.
+
 - Use Ctrl+click to toggle photos, Shift+click for a range, or drag across the gallery. Invert the selection within the current results. Right-click a photo to show it in Explorer, copy its path or image, rename it or rerun analysis.
 - Open **QR codes** to search decoded text, filter by domain or copy the original content. Choose a light, dark or system theme in **Settings**.
 - Folder monitoring is on by default. If an external change is missed, refresh the library. When a file moves between scans, its marks follow only if the old and new paths can be matched unambiguously by content.

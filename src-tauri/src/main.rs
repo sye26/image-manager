@@ -10,7 +10,7 @@ use std::{
     fs::{self, File},
     io::{self, BufReader, Write},
     path::{Path, PathBuf},
-    sync::Mutex,
+    sync::{Arc, Mutex},
     time::UNIX_EPOCH,
 };
 use tauri::{AppHandle, DragDropEvent, Emitter, Manager, State, WindowEvent};
@@ -31,10 +31,10 @@ struct Library {
     dropped: Mutex<Vec<PathBuf>>,
     scanning: Mutex<()>,
     roots: Mutex<Vec<PathBuf>>,
-    files: Mutex<HashMap<PathBuf, Photo>>,
+    files: Mutex<Arc<HashMap<PathBuf, Photo>>>,
     out: Mutex<Option<PathBuf>>,
 }
-#[derive(Clone, Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize, PartialEq)]
 struct Photo {
     path: String,
     name: String,
@@ -202,81 +202,110 @@ fn inspect(p: &Path, root: &Path, cache: &Path, old: Option<&Photo>) -> Option<P
 }
 type ScanResult = (Vec<Photo>, usize, Vec<(String, String)>);
 #[tauri::command]
-async fn scan(app: AppHandle) -> Result<ScanResult, String> {
+async fn scan(app: AppHandle, silent: bool) -> Result<ScanResult, String> {
     tauri::async_runtime::spawn_blocking(move || {
         let lib = app.state::<Library>();
-        let _guard = lib.scanning.lock().unwrap();
-        let roots = lib.roots.lock().unwrap().clone();
-        let before = lib.files.lock().unwrap().clone();
-        let mut seen = HashSet::new();
-        let mut paths = vec![];
-        let mut skipped = 0;
-        let app_dir = path(&app);
-        let cache = app_dir.join("thumbs");
-        for root in &roots {
-            for entry in walkdir::WalkDir::new(root)
-                .follow_root_links(false)
-                .into_iter()
-                .filter_entry(|e| !e.path().starts_with(&app_dir))
-            {
-                let Ok(entry) = entry else {
-                    skipped += 1;
-                    continue;
-                };
-                let p = entry.into_path();
-                if native::is_picture(&p)
-                    && p.is_file()
-                    && !p.is_symlink()
-                    && seen.insert(p.clone())
-                {
-                    paths.push((p, root));
-                }
-            }
-        }
-        let pool = rayon::ThreadPoolBuilder::new()
-            .num_threads(3)
-            .build()
-            .unwrap();
-        let mut photos = Vec::with_capacity(paths.len());
         let scope = app.asset_protocol_scope();
-        let mut offset = 0;
-        while offset < paths.len() {
-            let end = (offset + if offset == 0 { 12 } else { 128 }).min(paths.len());
-            let batch: Vec<_> = pool.install(|| {
-                paths[offset..end]
-                    .par_iter()
-                    .filter_map(|(p, r)| {
-                        let old = lib.files.lock().unwrap().get(p).cloned();
-                        inspect(p, r, &cache, old.as_ref())
-                    })
-                    .collect()
-            });
-            {
-                let mut files = lib.files.lock().unwrap();
-                for photo in &batch {
+        scan_library(
+            &lib,
+            &app.state::<storage::Store>(),
+            &path(&app),
+            |end, total, batch| {
+                for photo in batch {
                     let _ = scope.allow_file(&photo.path);
-                    files.insert(PathBuf::from(&photo.path), photo.clone());
                 }
-            }
-            let _ = app.emit("scan-progress", (end, paths.len(), &batch));
-            photos.extend(batch);
-            offset = end;
-        }
-        skipped += paths.len() - photos.len();
-        let moves = storage::relocations(&before, &photos);
-        storage::index(
-            &mut app.state::<storage::Store>().0.lock().unwrap(),
-            &photos,
-            &moves,
-        )?;
-        *lib.files.lock().unwrap() = photos
-            .iter()
-            .map(|p| (PathBuf::from(&p.path), p.clone()))
-            .collect();
-        Ok((photos, skipped, moves))
+                if !silent {
+                    let _ = app.emit("scan-progress", (end, total, batch));
+                }
+            },
+        )
     })
     .await
     .map_err(|e| e.to_string())?
+}
+
+fn scan_library(
+    lib: &Library,
+    store: &storage::Store,
+    app_dir: &Path,
+    mut progress: impl FnMut(usize, usize, &[Photo]),
+) -> Result<ScanResult, String> {
+    let _guard = lib.scanning.lock().unwrap();
+    let roots = lib.roots.lock().unwrap().clone();
+    let before = lib.files.lock().unwrap().clone();
+    let mut seen = HashSet::new();
+    let mut paths = vec![];
+    let mut skipped = 0;
+    let cache = app_dir.join("thumbs");
+    for root in &roots {
+        for entry in walkdir::WalkDir::new(root)
+            .follow_root_links(false)
+            .into_iter()
+            .filter_entry(|e| !e.path().starts_with(app_dir))
+        {
+            let Ok(entry) = entry else {
+                skipped += 1;
+                continue;
+            };
+            if !entry.file_type().is_file() || !native::is_picture(entry.path()) {
+                continue;
+            }
+            let p = entry.into_path();
+            if seen.insert(p.clone()) {
+                paths.push((p, root));
+            }
+        }
+    }
+    drop(seen);
+    let pool = rayon::ThreadPoolBuilder::new()
+        .num_threads(3)
+        .build()
+        .unwrap();
+    let mut photos = Vec::with_capacity(paths.len());
+    let mut offset = 0;
+    while offset < paths.len() {
+        let end = (offset + if offset == 0 { 12 } else { 128 }).min(paths.len());
+        let batch: Vec<_> = pool.install(|| {
+            paths[offset..end]
+                .par_iter()
+                .filter_map(|(p, r)| inspect(p, r, &cache, before.get(p)))
+                .collect()
+        });
+        progress(end, paths.len(), &batch);
+        photos.extend(batch);
+        offset = end;
+    }
+    skipped += paths.len() - photos.len();
+    drop(paths);
+    // Compare with the last committed scan. Never publish a partially saved index.
+    let current: HashSet<_> = photos.iter().map(|p| p.path.as_str()).collect();
+    let removed: Vec<_> = before
+        .values()
+        .filter(|p| !current.contains(p.path.as_str()))
+        .map(|p| p.path.clone())
+        .collect();
+    let changed: Vec<_> = photos
+        .iter()
+        .filter(|p| before.get(Path::new(&p.path)) != Some(*p))
+        .collect();
+    let moves = if removed.is_empty() || changed.is_empty() {
+        Vec::new()
+    } else {
+        storage::relocations(&before, &photos)
+    };
+    if !removed.is_empty() || !changed.is_empty() {
+        storage::index(&mut store.0.lock().unwrap(), &changed, &removed, &moves)?;
+        drop(before);
+        let mut files = lib.files.lock().unwrap();
+        let index = Arc::make_mut(&mut files);
+        for path in removed {
+            index.remove(Path::new(&path));
+        }
+        for photo in changed {
+            index.insert(PathBuf::from(&photo.path), photo.clone());
+        }
+    }
+    Ok((photos, skipped, moves))
 }
 #[tauri::command]
 async fn destination(state: State<'_, Library>, language: Option<String>) -> Result<bool, String> {
@@ -485,12 +514,12 @@ fn main() {
             app.manage(native::Watches::default());
             app.manage(Library {
                 roots: Mutex::new(roots),
-                files: Mutex::new(
+                files: Mutex::new(Arc::new(
                     photos
                         .into_iter()
                         .map(|p| (PathBuf::from(&p.path), p))
                         .collect(),
-                ),
+                )),
                 ..Default::default()
             });
             Ok(())

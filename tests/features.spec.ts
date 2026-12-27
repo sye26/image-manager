@@ -95,7 +95,15 @@ test.beforeEach(async ({ page }) => {
               return args.handler;
             }
             if (cmd === "folders")
-              return args.dropped ? ["album", "test-drop"] : ["album"];
+              return Array.from(
+                {
+                  length:
+                    Number(localStorage.getItem("folder-count")) ||
+                    (args.dropped ? 2 : 1),
+                },
+                (_, i) =>
+                  i === 0 ? "album" : i === 1 ? "test-drop" : "folder-" + i,
+              );
             if (cmd === "scan") {
               if (localStorage.getItem("portrait-test"))
                 return [
@@ -133,6 +141,8 @@ test.beforeEach(async ({ page }) => {
                   0,
                 ];
               if (localStorage.getItem("watch-test")) {
+                if (!args.silent)
+                  throw Error("Watch refresh should skip progress events");
                 localStorage.setItem(
                   "watch-calls",
                   String(Number(localStorage.getItem("watch-calls")) + 1),
@@ -709,7 +719,7 @@ test("range, invert, additive and rectangle selection", async ({ page }) => {
   await img.nth(1).click({ modifiers: ["Control"] });
   await expect(page.locator(".photo.selected")).toHaveCount(2);
   await page.getByText("取消选择").click();
-  await page.locator(".content").evaluate(el=>el.scrollTop=0);
+  await page.locator(".content").evaluate((el) => (el.scrollTop = 0));
   const a = (await cards.first().boundingBox())!;
   const b = (await cards.nth(1).boundingBox())!;
   await page.mouse.move(a.x + 55, a.y + 43);
@@ -774,7 +784,7 @@ test("context menu keeps confirmation and migrates marks on rename", async ({
   await page.getByRole("menu").getByText("删除图片").click();
   await page.locator(".removal").getByText("继续").click();
   await expect(page.locator(".removal")).toContainText("再次确认");
-  await page.locator(".removal").getByText("取消",{exact:true}).click();
+  await page.locator(".removal").getByText("取消", { exact: true }).click();
   await expect(page.locator(".photo")).toHaveCount(4);
 });
 test("live refresh coalesces changes and preserves filters", async ({
@@ -808,7 +818,7 @@ test("theme follows system, persists, and storage actions require review", async
   await page.screenshot({ path: "test-results/v2-settings.png" });
   await page.locator(".usage button").first().click();
   await page.locator(".removal").getByText("继续").click();
-  await page.locator(".removal").getByText("取消",{exact:true}).click();
+  await page.locator(".removal").getByText("取消", { exact: true }).click();
   expect(await page.evaluate(() => localStorage.getItem("cleaned"))).toBe(null);
   await page.locator(".usage button").first().click();
   await page.locator(".removal").getByText("继续").click();
@@ -818,8 +828,46 @@ test("theme follows system, persists, and storage actions require review", async
     .toBe("thumbnails");
   await page.getByText("导入备份", { exact: true }).click();
   await expect(page.locator(".restore")).toContainText("冲突 2");
-  await page.locator(".restore").getByText("取消",{exact:true}).click();
+  await page.locator(".restore").getByText("取消", { exact: true }).click();
   await page.reload();
   await page.locator(".settings-link").click();
   await expect(page.getByLabel("监听文件夹变化")).not.toBeChecked();
+});
+
+test("compact sidebar fits short windows and saves the spacing preference", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1040, height: 620 });
+  await page.evaluate(() => localStorage.setItem("folder-count", "5"));
+  await page.reload();
+  const side = page.locator("aside");
+  const folders = side.locator(".folders");
+  await expect(side.locator(".folder")).toHaveCount(5);
+  const fits = (el: HTMLElement) =>
+    el.scrollHeight <= el.clientHeight && el.scrollWidth <= el.clientWidth;
+  for (const lang of ["zh-CN", "en"]) {
+    if (lang === "en") await page.locator(".language-toggle").click();
+    await expect(page.locator("html")).toHaveAttribute("lang", lang);
+    await expect.poll(() => side.evaluate(fits)).toBe(true);
+    await expect.poll(() => folders.evaluate(fits)).toBe(true);
+    await expect(side.locator("footer")).toBeInViewport({ ratio: 1 });
+    await page.screenshot({ path: "test-results/compact-" + lang + ".png" });
+  }
+  await side.locator(".settings-link").click();
+  const spacing = page.getByLabel("Sidebar spacing");
+  await expect(spacing).toHaveValue("compact");
+  await spacing.selectOption("standard");
+  await expect(side).not.toHaveClass("compact");
+  await page.reload();
+  await side.locator(".settings-link").click();
+  await expect(spacing).toHaveValue("standard");
+  await spacing.selectOption("compact");
+  await page.evaluate(() => localStorage.setItem("folder-count", "40"));
+  await page.reload();
+  await expect(side.locator(".folder")).toHaveCount(40);
+  await expect(side).toHaveClass("compact");
+  await expect.poll(() => side.evaluate(fits)).toBe(true);
+  await side.locator(".folder").last().scrollIntoViewIfNeeded();
+  await expect(side.locator(".settings-link")).toBeInViewport();
+  await expect(side.locator(".logo")).toBeInViewport();
 });

@@ -1471,3 +1471,38 @@ header .language-toggle:hover {
     height: 60px;
   }
 }
+
+aside.compact .logo {
+  height: 56px;
+}
+aside.compact h4 {
+  margin: 6px 9px 5px;
+}
+aside.compact section > button,
+aside.compact .folder > button:first-child,
+aside.compact .settings-link {
+  padding: 6px 9px;
+  margin-bottom: 1px;
+  gap: 8px;
+  min-height: 30px;
+}
+aside.compact .folders {
+  min-height: 90px;
+  margin-top: 7px;
+}
+aside.compact .drag-tip {
+  margin: 0 9px 2px;
+}
+aside.compact .folder button + button {
+  top: 1px;
+  padding: 5px;
+}
+aside.compact .settings-link {
+  margin-block: 3px;
+}
+aside.compact footer {
+  padding-block: 9px;
+}
+aside.compact footer small {
+  margin-top: 1px;
+}

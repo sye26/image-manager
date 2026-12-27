@@ -99,7 +99,12 @@ pub fn save_roots(app: &AppHandle, roots: &[PathBuf]) -> Result<()> {
 pub fn photos(db: &Connection) -> Result<Vec<Photo>> {
     Ok(entries(db, "photos")?.into_values().collect())
 }
-pub fn index(db: &mut Connection, items: &[Photo], moves: &[(String, String)]) -> Result<()> {
+pub fn index(
+    db: &mut Connection,
+    items: &[&Photo],
+    removed: &[String],
+    moves: &[(String, String)],
+) -> Result<()> {
     let tx = db.transaction().map_err(err)?;
     for (from, to) in moves {
         tx.execute(
@@ -108,18 +113,17 @@ pub fn index(db: &mut Connection, items: &[Photo], moves: &[(String, String)]) -
         )
         .map_err(err)?;
     }
-    tx.execute_batch(
-        "CREATE TEMP TABLE IF NOT EXISTS active(id TEXT PRIMARY KEY); DELETE FROM active;",
-    )
-    .map_err(err)?;
-    for p in items {
-        tx.prepare_cached("INSERT OR IGNORE INTO active VALUES(?)")
-            .map_err(err)?
-            .execute([&p.path])
+    if !removed.is_empty() {
+        let mut delete = tx
+            .prepare_cached("DELETE FROM records WHERE kind='photos' AND id=?")
             .map_err(err)?;
+        for id in removed {
+            delete.execute([id]).map_err(err)?;
+        }
+    }
+    for p in items {
         put(&tx, "photos", &p.path, p)?;
     }
-    tx.execute_batch("DELETE FROM records WHERE kind='photos' AND id NOT IN (SELECT id FROM active);DELETE FROM active").map_err(err)?;
     tx.commit().map_err(err)
 }
 fn migrate_marks(db: &mut Connection, legacy: Marks) -> Result<Marks> {
@@ -461,7 +465,7 @@ pub async fn library_cache(app: AppHandle, action: String) -> Result<Stats> {
             &action,
         )?;
         if action == "index" {
-            lib.files.lock().unwrap().clear()
+            *lib.files.lock().unwrap() = Arc::default()
         }
         Ok(result)
     })
@@ -538,6 +542,91 @@ mod tests {
         inspect(&p, dir, &dir.join("thumbs"), None).unwrap()
     }
     #[test]
+    fn incremental_scan_commits_only_changes_and_retries_failed_writes() {
+        let f = Fixture::new("incremental");
+        let root = f.0.join("library");
+        let data = f.0.join("data");
+        fs::create_dir(&root).unwrap();
+        fs::create_dir_all(data.join("thumbs")).unwrap();
+        let a = root.join("a.png");
+        let b = root.join("b.png");
+        fs::copy("../tests/photos/sample.png", &a).unwrap();
+        let lib = Library {
+            roots: Mutex::new(vec![root]),
+            ..Default::default()
+        };
+        let store = Store(Mutex::new(open(&data).unwrap()));
+        let scan = || scan_library(&lib, &store, &data, |_, _, _| {});
+        let writes = || store.0.lock().unwrap().total_changes();
+        let original = scan().unwrap().0.pop().unwrap();
+        let baseline = writes();
+        scan().unwrap();
+        assert_eq!(writes(), baseline);
+        image::RgbImage::new(30, 40).save(&a).unwrap();
+        scan().unwrap();
+        assert_eq!(writes(), baseline + 1);
+        assert_ne!(lib.files.lock().unwrap()[&a].hash, original.hash);
+        fs::rename(&a, &b).unwrap();
+        store.0.lock().unwrap().execute_batch("CREATE TEMP TRIGGER reject_photo BEFORE INSERT ON records WHEN NEW.kind='photos' BEGIN SELECT RAISE(ABORT,'write failed'); END;").unwrap();
+        assert!(scan().is_err());
+        assert!(lib.files.lock().unwrap().contains_key(&a));
+        assert_eq!(
+            photos(&store.0.lock().unwrap()).unwrap()[0].path,
+            string(&a)
+        );
+        store
+            .0
+            .lock()
+            .unwrap()
+            .execute_batch("DROP TRIGGER reject_photo;")
+            .unwrap();
+        assert_eq!(scan().unwrap().2.len(), 1);
+        assert!(lib.files.lock().unwrap().contains_key(&b));
+        fs::remove_file(b).unwrap();
+        scan().unwrap();
+        assert!(photos(&store.0.lock().unwrap()).unwrap().is_empty());
+        assert!(lib.files.lock().unwrap().is_empty());
+    }
+
+    #[test]
+    #[ignore = "local library performance benchmark"]
+    fn scan_benchmark() {
+        use std::time::Instant;
+        let f = Fixture::new("bench");
+        let root = f.0.join("photos");
+        let data = f.0.join("data");
+        fs::create_dir(&root).unwrap();
+        fs::create_dir_all(data.join("thumbs")).unwrap();
+        let count = 1500;
+        for i in 0..count {
+            let rgb = image::Rgb([i as u8, (i >> 8) as u8, 80u8]);
+            image::RgbImage::from_pixel(128, 128, rgb)
+                .save(root.join(format!("{i}.png")))
+                .unwrap();
+        }
+        let lib = Library {
+            roots: Mutex::new(vec![root.clone()]),
+            ..Default::default()
+        };
+        let db = Store(Mutex::new(open(&data).unwrap()));
+        let measure = |label: &str| {
+            let previous = db.0.lock().unwrap().total_changes();
+            let start = Instant::now();
+            let (result, skipped, _) = scan_library(&lib, &db, &data, |_, _, _| {}).unwrap();
+            let elapsed = start.elapsed();
+            let writes = db.0.lock().unwrap().total_changes() - previous;
+            assert_eq!(result.len(), count);
+            assert_eq!(skipped, 0);
+            println!("scan {label}: {elapsed:?}, SQLite row changes: {writes}");
+        };
+        measure("cold");
+        for _ in 0..5 {
+            measure("cached");
+        }
+        fs::rename(root.join("12.png"), root.join("renamed.png")).unwrap();
+        measure("rename");
+    }
+    #[test]
     fn wal_reader_keeps_snapshot_until_commit() {
         let f = Fixture::new("wal");
         let writer = open(&f.0).unwrap();
@@ -590,7 +679,7 @@ mod tests {
         let after = [moved];
         let pairs = relocations(&before, &after);
         assert_eq!(pairs, vec![(key.clone(), moved_key.clone())]);
-        index(&mut db, &after, &pairs).unwrap();
+        index(&mut db, &[&after[0]], std::slice::from_ref(&p.path), &pairs).unwrap();
         drop(db);
         let mut db = open(dir).unwrap();
         let marks = migrate_marks(&mut db, legacy).unwrap();
@@ -649,7 +738,7 @@ mod tests {
         let dir = &f.0;
         let mut db = open(dir).unwrap();
         let p = sample(dir, "keep.png");
-        index(&mut db, std::slice::from_ref(&p), &[]).unwrap();
+        index(&mut db, &[&p], &[], &[]).unwrap();
         let stale = "d".repeat(64);
         let stale_file = dir.join("thumbs").join(format!("{stale}.jpg"));
         let private_file = dir.join("thumbs").join("private.jpg");

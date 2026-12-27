@@ -4,6 +4,8 @@
 
 ## Unreleased / 尚未发布
 
+- Default to compact sidebar spacing and offer standard spacing in Settings. 侧栏默认使用紧凑间距，可在设置中切换为标准间距。
+- Save only changed index entries on rescan and skip redundant background progress events. 复扫仅写入变更的索引，后台刷新跳过多余的进度通知。
 - Update bundled SQLite to 3.55.0 to address [RUSTSEC-2026-0459](https://rustsec.org/advisories/RUSTSEC-2026-0459.html). 升级内置 SQLite 至 3.55.0，修复安全审计报告的问题。
 
 ### 0.2.0
