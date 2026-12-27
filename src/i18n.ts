@@ -86,9 +86,20 @@ const errors: Record<string, string> = {
   图片读取失败: "Failed to read photo",
   缩略图读取失败: "Failed to read thumbnail",
 };
+const nativeErrors: Record<string, string> = {
+  "Library requires a newer ImageManager":
+    "请升级 ImageManager 后再打开此图库。",
+  "Invalid ImageManager backup": "无效的 ImageManager 备份文件。",
+  "Choose a .json file": "请选择 .json 文件。",
+  "No pending backup": "请先选择要恢复的备份。",
+  "Unknown cache operation": "不支持的缓存操作。",
+  "Unexpected linked cache directory": "缓存目录指向其他位置，已停止清理。",
+  "Offline folder": "有文件夹不可用，请重新连接后再清理。",
+  "File already exists": "文件已存在，请换一个名称。",
+};
 export function errorText(message: unknown) {
   const text = String(message);
-  if (current !== "en") return text;
+  if (current !== "en") return nativeErrors[text] ?? text;
   for (const [key, value] of Object.entries(errors)) {
     if (text.startsWith(key) || text.startsWith("Error: " + key))
       return text.replace(key, value);

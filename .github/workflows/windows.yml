@@ -50,6 +50,7 @@ jobs:
         run: pnpm exec playwright test --reporter=list,html --trace retain-on-failure
         env:
           PLAYWRIGHT_HTML_OPEN: never
+          IM_CPU_TEST: "1"
       - name: Upload failed UI test reports
         if: failure()
         uses: actions/upload-artifact@v7

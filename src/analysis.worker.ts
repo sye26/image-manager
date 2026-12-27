@@ -10,6 +10,17 @@ async function initialize() {
     Video: VideoFrame,
     ImageData,
   } as unknown as Parameters<typeof face.env.setEnv>[0]);
+  // WebView2 and headless Edge may lack a usable GPU or WASM runtime.
+  // The bundled browser runtime exposes these methods but the wrapper omits their declarations.
+  const tf = face.tf as typeof face.tf & {setBackend(name:string):Promise<boolean>;ready():Promise<void>};
+  const accelerated =
+    typeof OffscreenCanvas !== "undefined" &&
+    new OffscreenCanvas(1, 1).getContext("webgl2");
+  if (!accelerated || !(await tf.setBackend("webgl").catch(() => false))) {
+    if (!(await tf.setBackend("cpu")))
+      throw new Error("TensorFlow CPU unavailable");
+  }
+  await tf.ready();
   await face.nets.tinyFaceDetector.loadFromUri(self.location.origin);
 }
 

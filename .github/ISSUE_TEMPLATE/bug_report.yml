@@ -12,7 +12,7 @@ body:
     attributes:
       label: App version / 软件版本
       description: See the top left of the window / 见窗口左上角
-      placeholder: v0.1.0
+      placeholder: v0.2.0
     validations:
       required: true
   - type: input

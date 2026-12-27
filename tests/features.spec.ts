@@ -20,6 +20,7 @@ test.beforeEach(async ({ page }) => {
         modified: 1,
         thumb: "thumb",
       }));
+      let moves: string[][] = [];
       const handlers = new Map();
       let callback = 0;
       Object.assign(window, {
@@ -34,6 +35,47 @@ test.beforeEach(async ({ page }) => {
               ? "data:image/png;base64,YmFk"
               : qr,
           invoke: async (cmd, args) => {
+            if (cmd === "load_marks")
+              return (
+                JSON.parse(localStorage.getItem("test-marks") || "null") ||
+                args.legacy
+              );
+            if (cmd === "save_marks") {
+              const values = JSON.parse(
+                localStorage.getItem("test-marks") || "{}",
+              );
+              for (const [key, v] of Object.entries(args.changes)) {
+                if (v) values[key] = v;
+                else delete values[key];
+              }
+              localStorage.setItem("test-marks", JSON.stringify(values));
+              return;
+            }
+            if (cmd === "watch_folders") return [];
+            if (cmd === "picture_action") {
+              const photo = entries.find((p) => p.path === args.source)!;
+              if (args.stem) {
+                const key = photo.path + "|" + photo.hash;
+                photo.name = args.stem + ".png";
+                photo.path = "album/" + photo.name;
+                moves.push([key, photo.path + "|" + photo.hash]);
+              }
+              return;
+            }
+            if (cmd === "preview_backup")
+              return { roots: ["photos"], analysis: 2, marks: 3, conflicts: 2 };
+            if (cmd === "library_cache" && args.action !== "stats") {
+              localStorage.setItem("cleaned", args.action);
+              return;
+            }
+            if (cmd === "library_cache")
+              return {
+                thumbnails: 1024,
+                analysis: 256,
+                legacy: 0,
+                orphaned: 0,
+                index: 123,
+              };
             if (cmd === "system_language")
               return localStorage.getItem("test-system-language") || "zh-CN";
             if (cmd === "load_analysis")
@@ -90,7 +132,14 @@ test.beforeEach(async ({ page }) => {
                   })),
                   0,
                 ];
-              return [entries, 0];
+              if (localStorage.getItem("watch-test")) {
+                localStorage.setItem(
+                  "watch-calls",
+                  String(Number(localStorage.getItem("watch-calls")) + 1),
+                );
+                return [entries.slice(0, 3), 0];
+              }
+              return [entries, 0, moves.splice(0)];
             }
             if (cmd === "recycle") {
               entries = entries.filter((p) => args.items[p.path] !== p.hash);
@@ -606,7 +655,7 @@ test("switch language in place and persist settings", async ({ page }) => {
   await page.getByRole("button", { name: "Settings", exact: true }).click();
   const panel = page.locator(".preferences");
   await panel.getByLabel("Photo view").selectOption("list");
-  await panel.locator("input").fill("224");
+  await panel.locator("input[type=range]").fill("224");
   await panel.getByLabel("Similarity threshold").selectOption("98");
   await panel.getByLabel("Language").selectOption("zh-CN");
   await expect(page.locator(".modal h2")).toHaveText("设置中心");
@@ -647,4 +696,130 @@ test("translate saved labels and preserve QR content and user tags", async ({
   await page.getByRole("button", { name: "Continue", exact: true }).click();
   await expect(page.locator(".removal")).toContainText("Move to Recycle Bin");
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
+});
+
+test("range, invert, additive and rectangle selection", async ({ page }) => {
+  const cards = page.locator(".photo"),
+    img = page.locator(".photo img");
+  await img.nth(0).click({ modifiers: ["Control"] });
+  await img.nth(2).click({ modifiers: ["Shift"] });
+  await expect(page.locator(".photo.selected")).toHaveCount(3);
+  await page.getByText("反选", { exact: true }).click();
+  await expect(page.locator(".photo.selected")).toHaveCount(1);
+  await img.nth(1).click({ modifiers: ["Control"] });
+  await expect(page.locator(".photo.selected")).toHaveCount(2);
+  await page.getByText("取消选择").click();
+  await page.locator(".content").evaluate(el=>el.scrollTop=0);
+  const a = (await cards.first().boundingBox())!;
+  const b = (await cards.nth(1).boundingBox())!;
+  await page.mouse.move(a.x + 55, a.y + 43);
+  await page.mouse.down();
+  await page.mouse.move(b.x + 87, b.y + 66, { steps: 10 });
+  await page.mouse.up();
+  await expect(page.locator(".photo.selected")).toHaveCount(2);
+  await expect(page.locator(".preview")).toHaveCount(0);
+});
+test("QR center filters only decoded text and domains", async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.evaluate(() =>
+    localStorage.setItem(
+      "test-results",
+      JSON.stringify({
+        hash1: { labels: [], qr: "https://example.com/abc" },
+        hash2: { labels: ["二维码"], qr: " \n " },
+        hash3: { labels: [], qr: "中文原文" },
+      }),
+    ),
+  );
+  await page.reload();
+  await page.getByText("二维码中心").click();
+  await expect(page.locator(".code-card")).toHaveCount(2);
+  await page.getByLabel("全部域名").selectOption("example.com");
+  await expect(page.locator(".code-card")).toHaveCount(1);
+  await page.locator(".code-card button").click();
+  await expect
+    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .toBe("https://example.com/abc");
+  await page.getByLabel("全部域名").selectOption("");
+  await page.locator(".search input").fill("原文");
+  await expect(page.locator(".code-card pre")).toHaveText("中文原文");
+  await page.locator(".language-toggle").click();
+  await expect(page.locator("h1")).toHaveText("QR codes");
+  await page.screenshot({ path: "test-results/v2-qr.png" });
+});
+test("context menu keeps confirmation and migrates marks on rename", async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const open = () =>
+    page.locator(".photo img").first().click({ button: "right" });
+  await open();
+  await page.getByRole("menu").getByText("复制路径").click();
+  await expect
+    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .toBe("album/3.png");
+  await open();
+  await page.getByRole("menu").getByText("收藏").click();
+  await open();
+  await page.getByRole("menu").getByText("重命名").click();
+  await page.locator(".rename input").fill("vacation");
+  await page.locator(".rename button").click();
+  await expect(page.locator(".photo").first()).toContainText("vacation.png");
+  await expect(page.locator(".photo .heart.red")).toHaveCount(1);
+  await open();
+  await page.getByRole("menu").getByText("删除图片").click();
+  await page.locator(".removal").getByText("继续").click();
+  await expect(page.locator(".removal")).toContainText("再次确认");
+  await page.locator(".removal").getByText("取消",{exact:true}).click();
+  await expect(page.locator(".photo")).toHaveCount(4);
+});
+test("live refresh coalesces changes and preserves filters", async ({
+  page,
+}) => {
+  await page.getByLabel("年份").selectOption("2025");
+  await page.evaluate(() => {
+    localStorage.setItem("watch-test", "1");
+    for (let i = 0; i < 4; i++)
+      window.dispatchEvent(new CustomEvent("library-change"));
+  });
+  await expect(page.locator(".photo")).toHaveCount(2);
+  await expect(page.getByLabel("年份")).toHaveValue("2025");
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem("watch-calls")))
+    .toBe("1");
+});
+test("theme follows system, persists, and storage actions require review", async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await page.locator(".settings-link").click();
+  await page.getByLabel("主题").selectOption("light");
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await page.locator(".settings-link").click();
+  await page.getByLabel("主题").selectOption("dark");
+  await page.getByLabel("监听文件夹变化").uncheck();
+  await page.locator(".storage summary").click();
+  await page.screenshot({ path: "test-results/v2-settings.png" });
+  await page.locator(".usage button").first().click();
+  await page.locator(".removal").getByText("继续").click();
+  await page.locator(".removal").getByText("取消",{exact:true}).click();
+  expect(await page.evaluate(() => localStorage.getItem("cleaned"))).toBe(null);
+  await page.locator(".usage button").first().click();
+  await page.locator(".removal").getByText("继续").click();
+  await page.locator(".removal .danger").click();
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem("cleaned")))
+    .toBe("thumbnails");
+  await page.getByText("导入备份", { exact: true }).click();
+  await expect(page.locator(".restore")).toContainText("冲突 2");
+  await page.locator(".restore").getByText("取消",{exact:true}).click();
+  await page.reload();
+  await page.locator(".settings-link").click();
+  await expect(page.getByLabel("监听文件夹变化")).not.toBeChecked();
 });

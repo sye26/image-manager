@@ -25,6 +25,8 @@ Tiny Face Detector 的权重和清单来自上述依赖包，构建时复制，�
 
 | Crate | Version | License |
 | --- | --- | --- |
+| rusqlite | 0.37.0 | MIT |
+| notify | 8.2.2 | CC0-1.0 |
 | tauri | 2.12.5 | Apache-2.0 OR MIT |
 | tauri-build | 2.7.4 | Apache-2.0 OR MIT |
 | windows | 0.62.2 | MIT OR Apache-2.0 |

@@ -1,4 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+mod native;
+mod storage;
 use base64::{engine::general_purpose::STANDARD, Engine};
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
@@ -111,11 +113,7 @@ async fn folders(
         list.retain(|v| v != &p);
     }
     if list != *roots {
-        fs::write(
-            path(&app).join("roots.json"),
-            serde_json::to_vec(&list).unwrap(),
-        )
-        .map_err(|e| e.to_string())?;
+        storage::save_roots(&app, &list)?;
         *roots = list;
     }
     Ok(roots.clone())
@@ -202,12 +200,14 @@ fn inspect(p: &Path, root: &Path, cache: &Path, old: Option<&Photo>) -> Option<P
         thumb: string(&thumb),
     })
 }
+type ScanResult = (Vec<Photo>, usize, Vec<(String, String)>);
 #[tauri::command]
-async fn scan(app: AppHandle) -> Result<(Vec<Photo>, usize), String> {
+async fn scan(app: AppHandle) -> Result<ScanResult, String> {
     tauri::async_runtime::spawn_blocking(move || {
         let lib = app.state::<Library>();
         let _guard = lib.scanning.lock().unwrap();
         let roots = lib.roots.lock().unwrap().clone();
+        let before = lib.files.lock().unwrap().clone();
         let mut seen = HashSet::new();
         let mut paths = vec![];
         let mut skipped = 0;
@@ -224,14 +224,8 @@ async fn scan(app: AppHandle) -> Result<(Vec<Photo>, usize), String> {
                     continue;
                 };
                 let p = entry.into_path();
-                if matches!(
-                    p.extension()
-                        .and_then(|s| s.to_str())
-                        .unwrap_or("")
-                        .to_ascii_lowercase()
-                        .as_str(),
-                    "jpg" | "jpeg" | "png" | "webp" | "bmp" | "gif"
-                ) && p.is_file()
+                if native::is_picture(&p)
+                    && p.is_file()
                     && !p.is_symlink()
                     && seen.insert(p.clone())
                 {
@@ -269,16 +263,20 @@ async fn scan(app: AppHandle) -> Result<(Vec<Photo>, usize), String> {
             offset = end;
         }
         skipped += paths.len() - photos.len();
-        let mut files = lib.files.lock().unwrap();
-        files.retain(|p, _| seen.contains(p));
-        let _ = fs::write(
-            path(&app).join("index.json"),
-            serde_json::to_vec(&photos).unwrap(),
-        );
-        (photos, skipped)
+        let moves = storage::relocations(&before, &photos);
+        storage::index(
+            &mut app.state::<storage::Store>().0.lock().unwrap(),
+            &photos,
+            &moves,
+        )?;
+        *lib.files.lock().unwrap() = photos
+            .iter()
+            .map(|p| (PathBuf::from(&p.path), p.clone()))
+            .collect();
+        Ok((photos, skipped, moves))
     })
     .await
-    .map_err(|e| e.to_string())
+    .map_err(|e| e.to_string())?
 }
 #[tauri::command]
 async fn destination(state: State<'_, Library>, language: Option<String>) -> Result<bool, String> {
@@ -423,6 +421,7 @@ fn valid_hash(hash: &str) -> bool {
     hash.len() == 64 && hash.bytes().all(|b| b.is_ascii_hexdigit())
 }
 
+#[cfg(test)]
 fn persist_analysis(dir: &Path, hash: &str, result: &Analysis) -> io::Result<()> {
     if !valid_hash(hash) {
         return Err(io::Error::other("无效的图片标识"));
@@ -452,23 +451,6 @@ fn read_analysis(dir: &Path) -> io::Result<HashMap<String, Analysis>> {
     Ok(results)
 }
 
-#[tauri::command]
-async fn save_analysis(app: AppHandle, hash: String, result: Analysis) -> Result<(), String> {
-    tauri::async_runtime::spawn_blocking(move || {
-        persist_analysis(&path(&app).join("analysis"), &hash, &result)
-    })
-    .await
-    .map_err(|e| e.to_string())?
-    .map_err(|e| e.to_string())
-}
-
-#[tauri::command]
-async fn load_analysis(app: AppHandle) -> Result<HashMap<String, Analysis>, String> {
-    tauri::async_runtime::spawn_blocking(move || read_analysis(&path(&app).join("analysis")))
-        .await
-        .map_err(|e| e.to_string())?
-        .map_err(|e| e.to_string())
-}
 fn main() {
     tauri::Builder::default()
         .on_window_event(|window, event| {
@@ -495,14 +477,12 @@ fn main() {
             let cache = dir.join("thumbs");
             fs::create_dir_all(&cache)?;
             app.asset_protocol_scope().allow_directory(&cache, false)?;
-            let roots: Vec<PathBuf> = fs::read(dir.join("roots.json"))
-                .ok()
-                .and_then(|s| serde_json::from_slice(&s).ok())
-                .unwrap_or_default();
-            let photos: Vec<Photo> = fs::read(dir.join("index.json"))
-                .ok()
-                .and_then(|s| serde_json::from_slice(&s).ok())
-                .unwrap_or_default();
+            let db = storage::open(&dir)?;
+            let roots = storage::roots(&db)?;
+            let photos = storage::photos(&db)?;
+            app.manage(storage::Store(Mutex::new(db)));
+            app.manage(storage::Pending::default());
+            app.manage(native::Watches::default());
             app.manage(Library {
                 roots: Mutex::new(roots),
                 files: Mutex::new(
@@ -518,8 +498,16 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             system_language,
             folders,
-            load_analysis,
-            save_analysis,
+            storage::load_analysis,
+            storage::save_analysis,
+            storage::load_marks,
+            storage::save_marks,
+            storage::library_cache,
+            storage::export_backup,
+            storage::preview_backup,
+            storage::restore_backup,
+            native::watch_folders,
+            native::picture_action,
             scan,
             destination,
             save,

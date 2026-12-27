@@ -5,7 +5,7 @@
 <h1 align="center">ImageManager</h1>
 
 <p align="center">
-  <img src="docs/project-info.svg" alt="v0.1.0 · Windows x64 · Tauri 2 · React 19 · Apache-2.0">
+  <img src="docs/project-info.svg" alt="v0.2.0 · Windows x64 · Tauri 2 · React 19 · Apache-2.0">
 </p>
 
 [简体中文](README.zh-CN.md) · [Run from source](#run-from-source) · [Privacy](PRIVACY.md#english) · [Changelog](CHANGELOG.md) · [Roadmap](ROADMAP.md) · [Contributing](CONTRIBUTING.md)
@@ -25,6 +25,13 @@
 | Export | Copy originals or rename, resize, convert and watermark copies. Conversions strip EXIF and flatten animations. CSV reports contain full paths and tags. |
 
 **Before deleting:** Hiding a photo or removing a folder preserves the original. Desktop deletion asks twice and requests the Windows Recycle Bin. Cancel any Windows prompt for permanent deletion if you need recovery.
+
+## Using 0.2.0 on Windows
+
+- Use Ctrl+click to toggle photos, Shift+click for a range, or drag across the gallery. Invert the selection within the current results. Right-click a photo to show it in Explorer, copy its path or image, rename it or rerun analysis.
+- Open **QR codes** to search decoded text, filter by domain or copy the original content. Choose a light, dark or system theme in **Settings**.
+- Folder monitoring is on by default. If an external change is missed, refresh the library. When a file moves between scans, its marks follow only if the old and new paths can be matched unambiguously by content.
+- The desktop app imports the previous JSON index, folders, analysis and local marks into SQLite. Back up the data directory before upgrading. In **Settings**, expand the cache and backup section to review usage, clear individual categories or export a private JSON backup. Restore previews conflicts and keeps local values. **Back up original photos separately.**
 
 ## Screenshots
 

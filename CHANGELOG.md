@@ -4,6 +4,13 @@
 
 ## Unreleased / 尚未发布
 
+### 0.2.0
+
+- Migrate the desktop library to SQLite. Add cache controls and JSON backup with a merge preview. 桌面图库迁移至 SQLite，支持分项清理缓存和预览合并备份。
+- Watch folders and preserve marks on unambiguous moves and renames. 监听文件夹变化，在可唯一匹配的移动和改名后保留标记。
+- Add a photo context menu, range and drag selection, inversion, QR search and domain filtering, and light, dark and system themes. 新增右键菜单、连续选择、框选、反选、二维码搜索与域名筛选，以及浅色、深色和跟随系统主题。
+- Fall back to CPU analysis when WebGL is unavailable and test that path in Windows CI. 无 WebGL 时回退至 CPU 分析，并在 Windows CI 中覆盖该场景。
+
 ### 0.1.0 development snapshot / 0.1.0 开发版
 
 - **Library / 图库** — Index multiple folders, read EXIF, filter by date, long edge, resolution and analysis status, and browse virtualized grids and lists. 支持多目录拖放、元数据读取、组合筛选和虚拟滚动。

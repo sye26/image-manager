@@ -4,6 +4,7 @@ export default defineConfig({
   timeout: 65000,
   use: {
     channel: "msedge",
+    launchOptions: { args: process.env.IM_CPU_TEST ? ["--disable-webgl"] : [] },
     locale: "zh-CN",
     viewport: { width: 1320, height: 830 },
   },

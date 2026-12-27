@@ -1,3 +1,14 @@
+import { useMarks, relocate, initialMarks, type Marks } from "./markStore";
+import { Maintenance } from "./Maintenance";
+import { useSelection } from "./useSelection";
+import {
+  PhotoMenu,
+  CodeCard,
+  codeHost,
+  Rename,
+  type Menu,
+} from "./GalleryActions";
+import { QrCode } from "lucide-react";
 import { version } from "../src-tauri/tauri.conf.json";
 import { SettingsPanel, thresholds } from "./Settings";
 import { Languages, Settings } from "lucide-react";
@@ -84,12 +95,13 @@ const tabs = [
   "AI 分类",
   "已隐藏",
   "相似图片",
+  "二维码中心",
 ];
-const icons = [Images, Heart, Copy, ScanFace, EyeOff, Layers];
+const icons = [Images, Heart, Copy, ScanFace, EyeOff, Layers, QrCode];
 const tail = (s: string) => s.split(/[\\/]/).filter(Boolean).pop() || s;
 const unique = (a: string[]) => Array.from(new Set(a)).sort();
 const id = (p: Photo) => p.path + "|" + p.hash;
-function App() {
+function App({ initialData }: { initialData: Marks }) {
   const locale = useLanguage();
   const [saved, setSaved] = useState<Record<string, Analysis>>({});
   const [historyStatus, setHistoryStatus] = useState<
@@ -131,15 +143,13 @@ function App() {
   const [criteria, setCriteria] = useState(defaults);
   const [expanded, expand] = useState(true);
   function reset() {
+    setDomain("");
     setCriteria(defaults);
     F("");
     Q("");
   }
   const [photos, setPhotos] = useState<Photo[]>([]),
     [roots, setRoots] = useState<string[]>([]);
-  const [marks, setMarks] = useState<Record<string, Mark>>(() =>
-    JSON.parse(localStorage.getItem("marks") || "{}"),
-  );
   const [view, setView] = useState(tabs[0]),
     [query, Q] = useState(""),
     [filter, F] = useState(""),
@@ -170,6 +180,69 @@ function App() {
       () => Number(localStorage.getItem("thumb-size")) || 184,
     ),
     [cancel, stop] = useState(false);
+  const { marks, setMarks, flush } = useMarks(initialData, (e) =>
+    say(tr("标记保存失败") + " " + errorText(e)),
+  );
+  const [watching, setWatch] = useState(
+    () => localStorage.getItem("watch-folders") !== "off",
+  );
+  const [incomplete, setIncomplete] = useState(true);
+  const [dirty, setDirty] = useState(false);
+  const silentScan = useRef(false);
+  const [menu, setMenu] = useState<Menu>();
+  const [renaming, setRenaming] = useState<Photo>();
+  const [domain, setDomain] = useState("");
+  const isQR = view === tabs[6];
+  const rootKey = JSON.stringify(roots);
+  useEffect(() => {
+    if (!desktop) return;
+    let timer: ReturnType<typeof setTimeout>;
+    let ended = false;
+    let cleanup: (() => void)[] = [];
+    async function start() {
+      const change = await listen("library-change", () => {
+        if (!watching || ended) return;
+        clearTimeout(timer);
+        timer = setTimeout(() => setDirty(true), 650);
+      });
+      if (ended) return change();
+      cleanup.push(change);
+      const error = await listen<string>("watch-error", (e) =>
+        say(tr("无法监听部分目录") + " " + e.payload),
+      );
+      if (ended) return error();
+      cleanup.push(error);
+      const failures = await invoke<string[]>("watch_folders", {
+        enabled: watching,
+      });
+      if (!ended && failures.length)
+        say(tr("无法监听部分目录") + " " + failures.join(", "));
+    }
+    void start().catch((e) => say(errorText(e)));
+    return () => {
+      ended = true;
+      clearTimeout(timer);
+      cleanup.forEach((f) => f());
+    };
+  }, [rootKey, watching]);
+  useEffect(() => {
+    if (
+      dirty &&
+      watching &&
+      !busy &&
+      !progress &&
+      !removal &&
+      !dialog &&
+      !detail &&
+      !compare &&
+      !menu &&
+      !scanning.current
+    ) {
+      setDirty(false);
+      void scan(false, undefined, undefined, false, true);
+    }
+  }, [dirty, watching, busy, progress, removal, dialog, detail, compare, menu]);
+
   const search = useRef<HTMLInputElement>(null),
     picker = useRef<HTMLInputElement>(null),
     area = useRef<HTMLElement>(null),
@@ -197,13 +270,7 @@ function App() {
       return next;
     });
   }
-  useEffect(() => {
-    try {
-      localStorage.setItem("marks", JSON.stringify(marks));
-    } catch {
-      say(tr("本地标记存储空间不足"));
-    }
-  }, [marks]);
+
   useEffect(() => {
     if (msg) {
       const timer = setTimeout(() => say(""), 6000);
@@ -220,7 +287,7 @@ function App() {
   useEffect(() => {
     area.current?.scrollTo(0, 0);
     select([]);
-  }, [view, query, filter, sort, criteria]);
+  }, [view, query, filter, sort, criteria, domain]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.key === "Escape" && !document.fullscreenElement) {
@@ -250,7 +317,7 @@ function App() {
         const progressListener = await listen<[number, number, Photo[]]>(
           "scan-progress",
           ({ payload: [count, total, batch] }) => {
-            if (!scanning.current) return;
+            if (!scanning.current || silentScan.current) return;
             showProgress(tr("正在扫描") + " " + count + " / " + total);
             setPhotos((prev) => prev.concat(batch));
           },
@@ -280,6 +347,7 @@ function App() {
     remove?: string,
     notice?: string,
     dropped = false,
+    silent = false,
   ) {
     if (!desktop) {
       picker.current?.click();
@@ -287,6 +355,7 @@ function App() {
     }
     if (scanning.current) return;
     scanning.current = true;
+    silentScan.current = silent;
     showProgress(add ? tr("正在选择文件夹") : tr("正在读取本地图库"));
     try {
       const paths = await invoke<string[]>("folders", {
@@ -297,11 +366,22 @@ function App() {
       });
       setRoots(paths);
       if (add || remove || dropped) go(tabs[0]);
-      select([]);
-      setPhotos([]);
+      if (!silent) {
+        select([]);
+        setPhotos([]);
+      }
       showProgress(tr("正在查找图片"));
-      const [all, n] = await invoke<[Photo[], number]>("scan");
+      await flush();
+      const [all, n, moves = []] =
+        await invoke<[Photo[], number, [string, string][]]>("scan");
+      if (moves.length) setMarks((old) => relocate(old, moves));
+      setIncomplete(n > 0);
       setPhotos(all);
+      if (silent) {
+        const live = new Set(all.map((p) => p.path));
+        select((old) => old.filter((key) => live.has(key)));
+        return all;
+      }
       if (notice) say(notice);
       else if (paths.length)
         say(
@@ -423,6 +503,7 @@ function App() {
       visible.filter((p) => mark(p).ai?.length),
       photos.filter((p) => mark(p).hidden),
       similarRows.items,
+      visible.filter((p) => saved[p.hash]?.qr?.trim()),
     ];
     const base =
       view === tabs[3] && criteria.status
@@ -440,10 +521,12 @@ function App() {
         (p) =>
           (!criteria.status || analysisStatus(p) === criteria.status) &&
           matches(p, criteria) &&
+          (!isQR || !domain || codeHost(saved[p.hash]?.qr || "") === domain) &&
           [
             p.name,
             p.path,
             p.camera,
+            isQR ? saved[p.hash]?.qr : "",
             day(p),
             ...(mark(p).tags || []),
             ...(mark(p).ai || []),
@@ -480,6 +563,8 @@ function App() {
     criteria,
     filter,
     query,
+    domain,
+    isQR,
     locale,
     sort,
   ]);
@@ -489,12 +574,50 @@ function App() {
   );
   const chosen = new Set(selected),
     targets = results.filter((p) => chosen.has(p.path));
-  const toggle = (p: Photo) =>
-    select(
-      chosen.has(p.path)
-        ? selected.filter((x) => x !== p.path)
-        : [...selected, p.path],
-    );
+  const choice = useSelection(results, selected, select);
+  const domains = useMemo(
+    () =>
+      unique(groups[6].map((p) => codeHost(saved[p.hash].qr!)).filter(Boolean)),
+    [groups, saved],
+  );
+  function preview(p: Photo) {
+    T("");
+    sequence.current = results;
+    D(p);
+  }
+  function cleared(kind: string) {
+    if (kind === "thumbnails" || kind === "orphaned") {
+      if (kind === "thumbnails")
+        setPhotos((list) => list.map((p) => ({ ...p, thumb: p.path })));
+      localStorage.removeItem("similar-groups");
+      keep({});
+      setSimilar({ matches: {}, threshold });
+    }
+    if (kind === "index") void scan();
+    if (kind === "analysis" || kind === "orphaned") {
+      const active = new Set(photos.map((p) => p.hash));
+      setSaved((records) =>
+        kind === "analysis"
+          ? {}
+          : Object.fromEntries(
+              Object.entries(records).filter(([hash]) => active.has(hash)),
+            ),
+      );
+      if (kind === "analysis") {
+        setMarks((prev) =>
+          Object.fromEntries(
+            Object.entries(prev).map(([key, m]) => [
+              key,
+              { ...m, ai: undefined },
+            ]),
+          ),
+        );
+        manager.clearCheckpoint();
+      }
+      setDomain("");
+      F("");
+    }
+  }
   const favorite = (p: Photo) =>
     update([p], (m) => ({ ...m, favorite: !m.favorite }));
   const position = detail ? sequence.current.indexOf(detail) : -1;
@@ -619,7 +742,7 @@ function App() {
     view === tabs[3] && !query.trim() && !filter && !filtersApplied;
   const analyzeItems = targets.length
     ? targets
-    : entireAIView
+    : entireAIView || isQR
       ? visible
       : results;
   const analysisDisabled =
@@ -865,7 +988,11 @@ function App() {
           <label className="search">
             <Search />
             <input
-              placeholder={tr("搜索图片、标签或相机…")}
+              placeholder={
+                isQR
+                  ? tr("搜索二维码内容或文件名…")
+                  : tr("搜索图片、标签或相机…")
+              }
               ref={search}
               value={query}
               onChange={(e) => Q(e.target.value)}
@@ -1053,8 +1180,23 @@ function App() {
             </div>
           )}
           <div className="tools">
+            {isQR && (
+              <select
+                aria-label={tr("全部域名")}
+                value={domain}
+                onChange={(e) => setDomain(e.target.value)}
+              >
+                <option value="">{tr("全部域名")}</option>
+                {unique([...domains, ...(domain ? [domain] : [])]).map(
+                  (host) => (
+                    <option key={host}>{host}</option>
+                  ),
+                )}
+              </select>
+            )}
             <button
               title={tr("全选")}
+              aria-description={tr("按住 Shift 连选，Ctrl 多选，拖动框选")}
               disabled={!results.length}
               onClick={() =>
                 select(
@@ -1086,6 +1228,17 @@ function App() {
                 >
                   <EyeOff />
                   {view === tabs[4] ? tr("恢复") : tr("隐藏")}
+                </button>
+                <button
+                  onClick={() =>
+                    select(
+                      results
+                        .filter((p) => !chosen.has(p.path))
+                        .map((p) => p.path),
+                    )
+                  }
+                >
+                  {tr("反选")}
                 </button>
                 <button onClick={() => select([])}>{tr("取消选择")}</button>
                 <button
@@ -1221,10 +1374,22 @@ function App() {
             ))}
           </div>
         )}
-        <section ref={area} className="content">
+        <section ref={area} className="content" {...choice.events}>
           {!results.length ? (
             <div className="empty">
-              {isSimilar && !base.length && !empty ? (
+              {isQR && !base.length && !empty ? (
+                <>
+                  <QrCode />
+                  <h2>{tr("未找到已解码的二维码")}</h2>
+                  <button
+                    className="primary"
+                    disabled={analysisDisabled}
+                    onClick={() => startAnalysis()}
+                  >
+                    {tr("运行 AI 分析以读取二维码内容")}
+                  </button>
+                </>
+              ) : isSimilar && !base.length && !empty ? (
                 <>
                   <Layers />
                   <h2>
@@ -1312,18 +1477,24 @@ function App() {
                       className={
                         "photo " + (chosen.has(p.path) ? "selected" : "")
                       }
-                      onClick={() => toggle(p)}
+                      data-path={p.path}
+                      onContextMenu={(e) => {
+                        e.preventDefault();
+                        setMenu({ x: e.clientX, y: e.clientY, p });
+                      }}
+                      onClick={(e) => choice.choose(p, e)}
                     >
                       <div className="thumbnail">
                         <img
                           loading="lazy"
+                          draggable={false}
                           src={url(p, true)}
                           alt={p.name}
                           onClick={(e) => {
                             e.stopPropagation();
-                            T("");
-                            sequence.current = results;
-                            D(p);
+                            if (e.ctrlKey || e.metaKey || e.shiftKey)
+                              choice.choose(p, e);
+                            else preview(p);
                           }}
                         />
                         {failure && (
@@ -1352,7 +1523,7 @@ function App() {
                         className="tick"
                         onClick={(e) => {
                           e.stopPropagation();
-                          toggle(p);
+                          choice.choose(p, e);
                         }}
                       >
                         {chosen.has(p.path) && <Check />}
@@ -1414,7 +1585,11 @@ function App() {
                           </div>
                         )}
                       </div>
-                      {list && <span>{mark(p).tags?.join(" · ")}</span>}
+                      {isQR ? (
+                        <CodeCard text={saved[p.hash].qr!} />
+                      ) : (
+                        list && <span>{mark(p).tags?.join(" · ")}</span>
+                      )}
                       <button
                         title={tr("收藏")}
                         className={"heart " + (mark(p).favorite ? "red" : "")}
@@ -1435,6 +1610,37 @@ function App() {
           )}
         </section>
       </main>
+      {choice.box && (
+        <div
+          className="selection-box"
+          style={{
+            top: choice.box.top,
+            left: choice.box.left,
+            width: choice.box.width,
+            height: choice.box.height,
+          }}
+        />
+      )}
+      {menu && (
+        <PhotoMenu
+          menu={menu}
+          close={() => setMenu(undefined)}
+          open={() => preview(menu.p)}
+          starred={!!mark(menu.p).favorite}
+          favorite={() => favorite(menu.p)}
+          remove={() => reviewPhotos([menu.p])}
+          analyze={() =>
+            manager.start({ kind: "ai", force: true, items: [menu.p] })
+          }
+          rename={() => {
+            setRenaming(menu.p);
+            B("重命名");
+          }}
+          locked={!!progress}
+          canAnalyze={!analysis && !progress && historyStatus === "ready"}
+          say={say}
+        />
+      )}
       {manager.open && (
         <TaskPanel manager={manager} photos={visible} scan={progress} />
       )}
@@ -1552,7 +1758,10 @@ function App() {
       )}
       {dialog && (
         <div className="shade" onClick={() => B("")}>
-          <div className="modal" onClick={(e) => e.stopPropagation()}>
+          <div
+            className={dialog === "设置中心" ? "modal settings-modal" : "modal"}
+            onClick={(e) => e.stopPropagation()}
+          >
             <button
               className="close"
               aria-label={tr("关闭")}
@@ -1561,7 +1770,15 @@ function App() {
               <X />
             </button>
             <h2>{tr(dialog)}</h2>
-            {dialog === "设置中心" ? (
+            {dialog === "重命名" && renaming ? (
+              <Rename
+                photo={renaming}
+                done={() => {
+                  B("");
+                  void scan();
+                }}
+              />
+            ) : dialog === "设置中心" ? (
               <SettingsPanel
                 list={list}
                 size={size}
@@ -1569,7 +1786,25 @@ function App() {
                 setList={L}
                 setSize={resize}
                 setThreshold={setThreshold}
-              />
+              >
+                <Maintenance
+                  watching={watching}
+                  changeWatch={(v) => {
+                    setWatch(v);
+                    localStorage.setItem("watch-folders", v ? "on" : "off");
+                  }}
+                  locked={
+                    !!analysis ||
+                    !!detection ||
+                    !!progress ||
+                    historyStatus !== "ready"
+                  }
+                  incomplete={incomplete}
+                  ask={askRemoval}
+                  flush={flush}
+                  cleared={cleared}
+                />
+              </SettingsPanel>
             ) : dialog === "关于" ? (
               <p>
                 ImageManager {version}
@@ -1707,6 +1942,15 @@ function App() {
     </div>
   );
 }
-void refreshSystemLanguage().then(() => {
-  createRoot(document.getElementById("root")!).render(<App />);
-});
+const root = createRoot(document.getElementById("root")!);
+void Promise.all([refreshSystemLanguage(), initialMarks()])
+  .then(([, data]) => root.render(<App initialData={data} />))
+  .catch((e) =>
+    root.render(
+      <section className="empty">
+        <h2>{tr("图库加载失败")}</h2>
+        <p>{errorText(e)}</p>
+        <button onClick={() => location.reload()}>{tr("重新加载")}</button>
+      </section>,
+    ),
+  );

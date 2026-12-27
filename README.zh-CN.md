@@ -5,7 +5,7 @@
 <h1 align="center">ImageManager</h1>
 
 <p align="center">
-  <img src="docs/project-info.svg" alt="v0.1.0 · Windows x64 · Tauri 2 · React 19 · Apache-2.0">
+  <img src="docs/project-info.svg" alt="v0.2.0 · Windows x64 · Tauri 2 · React 19 · Apache-2.0">
 </p>
 
 [English](README.md) · [快速开始](#快速开始) · [隐私说明](PRIVACY.md#简体中文) · [更新日志](CHANGELOG.md) · [路线图](ROADMAP.md) · [开发与贡献](CONTRIBUTING.md)
@@ -110,7 +110,13 @@ pnpm tauri dev
 
 ## 存储与刷新
 
-文件夹列表、扫描索引和缩略图保存在 `%LOCALAPPDATA%\local.sheet9.imagemanager` 下。桌面版将新分析结果逐张写入其 `analysis` 子目录，按 SHA-256 匹配，同内容的副本和改名后的图片共享分析结果。二维码原文保存在本地 JSON 文件中，CSV 报告不含原文。移出文件夹或删除图片后分析记录仍保留。收藏和手动标签保存在 WebView2 本地存储中。重新启动或点刷新按钮可重扫，未变化的文件按路径、大小、修改时间复用缓存。重叠目录中的同一路径只归入先添加的目录。按日分组优先采用 EXIF 拍摄日期，缺失时使用修改日期。
+桌面版数据目录为 `%LOCALAPPDATA%\local.sheet9.imagemanager`。升级前建议先备份整个目录。0.2.0 首次启动时，将旧版文件夹、索引、分析结果和本地标记迁移到 SQLite。相同内容的图片共享分析结果。监听默认开启，漏掉变化时可手动刷新。相邻两次扫描中，只有文件内容能唯一匹配时，收藏、隐藏状态和标签才会随移动或改名迁移。
+
+「设置 → 缓存与备份」可查看预计占用、分项清理缓存、导出 JSON 和预览恢复冲突。恢复时保留已有记录。备份包含路径、标记、分析结果和二维码原文，请妥善保管并单独备份原图。CSV 报告不含二维码原文。
+
+按住 Ctrl 点选或 Shift 连选，也可以拖动框选、反选当前结果。右键图片可在资源管理器中定位、复制路径或图片、改名和重新分析。二维码页面支持搜索原文、筛选域名和复制内容。设置页可选浅色、深色或跟随系统。
+
+重叠目录中的同一路径只归入先添加的目录。按日分组优先采用 EXIF 拍摄日期，缺失时使用修改日期。
 
 ## 开发
 

@@ -14,7 +14,9 @@ export function SettingsPanel({
   setList,
   setSize,
   setThreshold,
+  children,
 }: {
+  children: React.ReactNode;
   list: boolean;
   size: number;
   threshold: number;
@@ -75,6 +77,7 @@ export function SettingsPanel({
           ))}
         </select>
       </label>
+      {children}
       <p>{tr("设置自动保存在本机。相似度阈值将在下次检测时生效。")}</p>
     </div>
   );

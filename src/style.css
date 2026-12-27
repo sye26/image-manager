@@ -10,10 +10,10 @@ select {
     "Segoe UI",
     "Microsoft YaHei UI",
     sans-serif;
-  color: #1f2c35;
+  color: var(--ink);
 }
 body {
-  background: white;
+  background: var(--surface);
   --teal: #087c67;
   --line: #e5e9ec;
   --secondary: #64717f;
@@ -52,7 +52,7 @@ button {
   transition: 0.16s;
 }
 button:hover {
-  background: #edf1f2;
+  background: var(--hover);
 }
 button:disabled {
   opacity: 0.5;
@@ -76,7 +76,7 @@ button.primary:hover {
 }
 small {
   font-size: 12px;
-  color: #83909a;
+  color: var(--soft);
 }
 input {
   min-width: 0;
@@ -84,7 +84,7 @@ input {
   flex: 1;
 }
 input::placeholder {
-  color: #929da7;
+  color: var(--soft);
 }
 .grow {
   flex: 1;
@@ -97,7 +97,7 @@ input::placeholder {
 }
 aside {
   width: clamp(212px, 18vw, 260px);
-  background: #f7f9fa;
+  background: var(--item);
   border-right: 1px solid var(--line);
   display: flex;
   flex-direction: column;
@@ -125,7 +125,7 @@ aside {
 }
 h4 {
   font-weight: 500;
-  color: #89949d;
+  color: var(--soft);
   font-size: 12px;
   justify-content: space-between;
   margin: 20px 13px 12px;
@@ -138,7 +138,7 @@ aside section > button,
   padding: 12px 14px;
   gap: 13px;
   margin-bottom: 4px;
-  color: #485662;
+  color: var(--muted);
 }
 aside small {
   margin-left: auto;
@@ -148,7 +148,7 @@ button.active,
 .folder > button.active {
   color: var(--teal);
   font-weight: 600;
-  background: #e0f1ec;
+  background: var(--focus);
 }
 .active small {
   color: inherit;
@@ -172,7 +172,7 @@ footer button {
   position: absolute;
   right: 4px;
   top: 5px;
-  background: #f7f9fa;
+  background: var(--item);
 }
 .folder:hover button + button {
   display: flex;
@@ -185,7 +185,7 @@ footer button {
 }
 .dashed {
   justify-content: center;
-  border: 1px dashed #cdd6da;
+  border: 1px dashed var(--stroke);
   font-size: 13px;
   color: var(--secondary);
   padding: 11px;
@@ -229,9 +229,9 @@ header {
   max-width: 480px;
   border-radius: 9px;
   padding: 0 12px;
-  color: #85909b;
-  background: #f5f7f8;
-  border: 1px solid #ebeff1;
+  color: var(--soft);
+  background: var(--item);
+  border: 1px solid var(--stroke);
 }
 .search:focus-within,
 form input:focus,
@@ -243,19 +243,19 @@ form input:focus,
 }
 kbd {
   font: 12px "Segoe UI";
-  border: 1px solid #dde3e6;
+  border: 1px solid var(--stroke);
   border-radius: 4px;
   padding: 1px 5px;
-  background: white;
+  background: var(--surface);
 }
 header button:not(.primary),
 .title button,
 .modal button:not(.primary, .close),
 .meta button:not(.close) {
-  border: 1px solid #dce2e5;
+  border: 1px solid var(--stroke);
   padding: 9px 13px;
   font-size: 13px;
-  background: white;
+  background: var(--surface);
 }
 header > button:first-of-type {
   border: none;
@@ -287,7 +287,7 @@ header .analysis-controls > button:nth-child(2) {
   z-index: 2;
   width: 241px;
   padding: 6px;
-  background: white;
+  background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 10px;
   box-shadow: 0 6px 24px #203c4a20;
@@ -308,7 +308,7 @@ header .analysis-options button:not(.primary) {
 }
 header .analysis-controls button:enabled:hover,
 header .analysis-controls button[aria-expanded="true"] {
-  background: #eff9f6;
+  background: var(--focus);
 }
 article {
   padding: 28px 32px 0;
@@ -324,8 +324,8 @@ h1 {
 }
 b {
   font-weight: 500;
-  color: #677580;
-  background: #f0f3f5;
+  color: var(--muted);
+  background: var(--item);
   font-size: 13px;
   padding: 3px 9px;
   border-radius: 20px;
@@ -368,7 +368,7 @@ i {
   border-left: 1px solid var(--line);
 }
 .switch {
-  background: #f1f4f5;
+  background: var(--item);
   padding: 3px;
   gap: 2px;
   border-radius: 8px;
@@ -378,7 +378,7 @@ i {
   border-radius: 6px;
 }
 .switch .on {
-  background: white;
+  background: var(--surface);
   color: var(--teal);
   box-shadow: 0 1px 4px #122d411f;
 }
@@ -441,13 +441,13 @@ h3 {
   border-radius: 10px;
   cursor: pointer;
   overflow: hidden;
-  background: #f6f8f9;
+  background: var(--item);
   border: 1px solid var(--line);
 }
 .photo.selected {
   outline: 2px solid var(--teal);
   outline-offset: -2px;
-  background: #e2f7f1;
+  background: var(--focus);
 }
 .thumbnail {
   position: relative;
@@ -523,7 +523,7 @@ h3 {
 .heart {
   bottom: 15px;
   right: 6px;
-  color: #758590;
+  color: var(--soft);
 }
 .heart.red {
   color: #ea6673;
@@ -572,7 +572,7 @@ h3 {
 .modal,
 .progress,
 .preview {
-  background: white;
+  background: var(--surface);
   border-radius: 16px;
   padding: 28px;
   position: relative;
@@ -594,7 +594,7 @@ h3 {
 .modal input,
 .modal select,
 form input {
-  border: 1px solid #dce2e5;
+  border: 1px solid var(--stroke);
   border-radius: 6px;
   padding: 9px;
   max-width: 228px;
@@ -666,7 +666,7 @@ form input {
   gap: 14px;
   padding: 6px 32px;
   color: var(--teal);
-  background: #eff9f6;
+  background: var(--focus);
   font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
@@ -678,7 +678,7 @@ form input {
 .analysis-bar button {
   color: inherit;
   font-size: 13px;
-  border: 1px solid #c9e1d9;
+  border: 1px solid var(--stroke);
   padding: 5px 10px;
 }
 .meta {
@@ -696,7 +696,7 @@ form input {
 }
 .chips button {
   font-size: 12px;
-  background: #e8f3f0;
+  background: var(--focus);
   padding: 5px 9px;
   color: var(--teal);
 }
@@ -750,16 +750,16 @@ main > .chips {
 }
 .filter-bar select,
 .resolution input {
-  background: #fff;
+  background: var(--surface);
   padding: 6px 7px;
-  border: 1px solid #dce2e5;
+  border: 1px solid var(--stroke);
   border-radius: 7px;
   outline-color: var(--teal);
   font-size: 13px;
 }
 .filter-bar select:disabled {
-  color: #929da7;
-  background: #f7f9fa;
+  color: var(--soft);
+  background: var(--item);
 }
 .filter-bar button,
 .tools .applied {
@@ -801,7 +801,7 @@ main > .chips {
     sans-serif;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  background: #f3f7f6;
+  background: var(--item);
   user-select: text;
 }
 .delete-list {
@@ -840,7 +840,7 @@ main > .chips {
   padding: 8px 32px;
   color: var(--teal);
   font-size: 13px;
-  background: #eff9f6;
+  background: var(--focus);
 }
 .scan-bar svg {
   width: 16px;
@@ -872,7 +872,7 @@ main > .chips {
 }
 .drop-cover small {
   font-weight: 400;
-  color: #47695e;
+  color: var(--muted);
 }
 .drag-tip {
   display: block;
@@ -881,7 +881,7 @@ main > .chips {
 .parent-path {
   font-size: 12px;
   line-height: 1.6;
-  color: #42645e;
+  color: var(--muted);
   margin-top: 7px;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
@@ -1032,7 +1032,7 @@ dialog.tasks {
   padding: 18px;
   margin-top: 12px;
   border-radius: 12px;
-  background: #f5f8f8;
+  background: var(--item);
 }
 .tasks p {
   margin: 8px 0 12px;
@@ -1073,21 +1073,21 @@ dialog.tasks {
 .cleanup-bar {
   margin-top: 16px;
   padding: 9px 14px;
-  background: #f3f8f7;
+  background: var(--item);
   border-radius: 9px;
   font-size: 13px;
 }
 .cleanup-bar small {
-  color: #536963;
+  color: var(--muted);
 }
 .cleanup-bar strong {
   margin-left: auto;
   color: var(--teal);
 }
 .cleanup-bar select {
-  background: white;
+  background: var(--surface);
   border-radius: 6px;
-  border: 1px solid #dce2e5;
+  border: 1px solid var(--stroke);
   padding: 5px;
 }
 .cleanup-bar button.primary {
@@ -1184,7 +1184,7 @@ dialog.compare {
   margin: 6px 0;
   justify-content: flex-start;
   gap: 13px;
-  color: #485662;
+  color: var(--muted);
   flex-shrink: 0;
 }
 header .language-toggle:not(.primary) {
@@ -1192,7 +1192,7 @@ header .language-toggle:not(.primary) {
   padding: 9px 10px;
 }
 header .language-toggle:hover {
-  background: #edf7f4;
+  background: var(--focus);
 }
 .search,
 .search input {
@@ -1224,7 +1224,7 @@ header .language-toggle:hover {
 }
 .preferences p {
   margin: 8px 0 0;
-  background: #f3f8f7;
+  background: var(--item);
   border-radius: 8px;
   color: var(--secondary);
   padding: 12px;
@@ -1254,5 +1254,220 @@ header .language-toggle:hover {
   }
   header .language-toggle svg {
     display: none;
+  }
+}
+
+:root {
+  color-scheme: light;
+  --surface: white;
+  --item: #f6f8f9;
+  --hover: #edf1f2;
+  --focus: #e2f7f1;
+  --ink: #1f2c35;
+  --muted: #485662;
+  --soft: #83909a;
+  --stroke: #dce2e5;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --surface: #161d24;
+  --item: #202a33;
+  --hover: #2b3842;
+  --focus: #173e39;
+  --ink: #e3ebf1;
+  --muted: #c3cfd8;
+  --soft: #9aabb9;
+  --stroke: #38454f;
+}
+[data-theme="dark"] body {
+  --teal: #64d9bd;
+  --line: #33414d;
+  --secondary: #b1c2d0;
+}
+[data-theme="dark"] :is(button.primary, .selected .tick, .chips button.active) {
+  background: #116956;
+  color: white;
+}
+[data-theme="dark"] .danger,
+[data-theme="dark"] .analysis-error {
+  color: #ff9999;
+}
+[data-theme="dark"] .modal button.danger {
+  color: #ffb3ae;
+  background: #542d31;
+  border-color: #733d42;
+}
+[data-theme="dark"] :is(option, optgroup) {
+  background: var(--item);
+  color: var(--ink);
+}
+[data-theme="dark"] .drop-cover {
+  background: #173e39f5;
+}
+[data-theme="dark"] .photo.selected {
+  outline-color: var(--teal);
+}
+[data-theme="dark"] :is(.analysis-bar, .cleanup-bar, .scan-bar) {
+  background: var(--focus);
+  color: var(--ink);
+}
+[data-theme="dark"] .preferences p {
+  color: var(--muted);
+}
+.settings-modal {
+  width: min(500px, 92vw);
+}
+.settings-modal .preferences input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  cursor: pointer;
+}
+.storage {
+  border-top: 1px solid var(--line);
+  padding: 12px 0;
+}
+.storage summary,
+.backup-actions,
+.usage,
+.code-card button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.storage summary {
+  cursor: pointer;
+  color: var(--teal);
+  font-weight: 600;
+  list-style: none;
+}
+.storage summary::after {
+  content: "+";
+  font-size: 18px;
+  margin-left: auto;
+}
+.storage[open] summary::after {
+  content: "−";
+}
+.usage {
+  border-bottom: 1px solid var(--line);
+  padding: 7px 0;
+}
+.usage small {
+  margin-left: auto;
+}
+.usage button {
+  padding: 5px 10px !important;
+}
+.backup-actions {
+  margin: 12px 0 0;
+  flex-wrap: wrap;
+}
+.restore {
+  margin-top: 12px;
+}
+.restore pre {
+  max-height: 115px;
+  overflow: auto;
+  font-size: 13px;
+  white-space: pre-wrap;
+}
+.restore button {
+  margin-right: 8px;
+}
+.photo-menu {
+  position: fixed;
+  z-index: 15;
+  border: 1px solid var(--stroke);
+  background: var(--surface);
+  padding: 5px;
+  box-shadow: 0 10px 38px #0003;
+  border-radius: 12px;
+  width: 230px;
+}
+.photo-menu button {
+  justify-content: flex-start;
+  gap: 12px;
+  width: 100%;
+  font-size: 13px;
+  padding: 10px;
+}
+.photo-menu .danger {
+  color: #cd4444;
+}
+.photo-menu svg {
+  width: 16px;
+  height: 16px;
+}
+.selection-box {
+  pointer-events: none;
+  position: fixed;
+  z-index: 5;
+  background: #17957e24;
+  border: 1px solid var(--teal);
+  border-radius: 3px;
+}
+.content {
+  user-select: none;
+}
+.rename {
+  flex-wrap: wrap;
+}
+.rename input {
+  max-width: 230px;
+}
+.code-card {
+  padding: 0 12px 12px;
+  min-width: 0;
+  cursor: default;
+}
+.rows .code-card {
+  flex: 1;
+  padding: 4px;
+}
+.code-card small {
+  font-weight: 600;
+  color: var(--teal);
+  overflow-wrap: anywhere;
+}
+.code-card pre {
+  font:
+    13px/1.4 Consolas,
+    monospace;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  max-height: 5.6em;
+  overflow: auto;
+  user-select: text;
+  margin: 6px 0;
+}
+.photo .code-card button {
+  position: static;
+  padding: 4px 0;
+  color: var(--teal);
+  font-size: 12px;
+}
+.photo .code-card svg {
+  width: 14px;
+}
+.grid .photo:has(.code-card) .heart {
+  bottom: 8px;
+}
+.tools > select {
+  border: 1px solid var(--stroke);
+  padding: 5px 8px;
+  border-radius: 6px;
+  max-width: 180px;
+  appearance: auto;
+}
+@media (max-height: 760px) {
+  aside section > button {
+    padding-block: 7px;
+    margin-bottom: 2px;
+  }
+  aside .folders {
+    margin-top: 8px;
+  }
+  aside .logo {
+    height: 60px;
   }
 }
