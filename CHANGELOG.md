@@ -4,6 +4,8 @@
 
 ## Unreleased / 尚未发布
 
+- Update bundled SQLite to 3.55.0 to address [RUSTSEC-2026-0459](https://rustsec.org/advisories/RUSTSEC-2026-0459.html). 升级内置 SQLite 至 3.55.0，修复安全审计报告的问题。
+
 ### 0.2.0
 
 - Migrate the desktop library to SQLite. Add cache controls and JSON backup with a merge preview. 桌面图库迁移至 SQLite，支持分项清理缓存和预览合并备份。

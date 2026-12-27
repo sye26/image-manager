@@ -394,7 +394,7 @@ fn cache(dir: &Path, db: &mut Connection, live: &HashSet<String>, action: &str) 
         let mut rows = stmt.query([]).map_err(err)?;
         while let Some(row) = rows.next().map_err(err)? {
             let hash: String = row.get(0).map_err(err)?;
-            let size: u64 = row.get(1).map_err(err)?;
+            let size = u64::try_from(row.get::<_, i64>(1).map_err(err)?).map_err(err)?;
             stats.analysis += size;
             if !live.contains(&hash) {
                 stats.orphaned += size;
@@ -408,13 +408,15 @@ fn cache(dir: &Path, db: &mut Connection, live: &HashSet<String>, action: &str) 
         tx.execute("DELETE FROM records WHERE kind='analysis' AND id=?", [hash])
             .map_err(err)?;
     }
-    stats.index = tx
-        .query_row(
+    stats.index = u64::try_from(
+        tx.query_row(
             "SELECT coalesce(sum(length(CAST(data AS BLOB))),0) FROM records WHERE kind='photos'",
             [],
-            |r| r.get(0),
+            |r| r.get::<_, i64>(0),
         )
-        .map_err(err)?;
+        .map_err(err)?,
+    )
+    .map_err(err)?;
     if action == "analysis" {
         tx.execute("DELETE FROM records WHERE kind='analysis'", [])
             .map_err(err)?;
@@ -535,6 +537,26 @@ mod tests {
         fs::copy("../tests/photos/sample.png", &p).unwrap();
         inspect(&p, dir, &dir.join("thumbs"), None).unwrap()
     }
+    #[test]
+    fn wal_reader_keeps_snapshot_until_commit() {
+        let f = Fixture::new("wal");
+        let writer = open(&f.0).unwrap();
+        let mut reader = open(&f.0).unwrap();
+        let view = reader.transaction().unwrap();
+        assert!(roots(&view).unwrap().is_empty());
+        let updated = vec![f.0.join("图库")];
+        put(&writer, "settings", "roots", &updated).unwrap();
+        assert!(roots(&view).unwrap().is_empty());
+        view.commit().unwrap();
+        assert_eq!(roots(&reader).unwrap(), updated);
+        drop(reader);
+        writer
+            .execute_batch("PRAGMA wal_checkpoint(TRUNCATE);")
+            .unwrap();
+        drop(writer);
+        assert_eq!(roots(&open(&f.0).unwrap()).unwrap(), updated);
+    }
+
     #[test]
     fn migrates_once_and_preserves_marks_through_moves() {
         let f = Fixture::new("migration");
