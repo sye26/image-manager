@@ -1506,3 +1506,52 @@ aside.compact footer {
 aside.compact footer small {
   margin-top: 1px;
 }
+
+.people-bar {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  margin: 0 32px 10px;
+  padding: 2px 0 6px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.people-bar button {
+  text-align: left;
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  gap: 8px;
+  flex: none;
+  min-height: 52px;
+}
+.people-bar button[aria-pressed="true"] {
+  background: var(--focus);
+  color: var(--teal);
+  border-color: var(--teal);
+}
+.people-bar small {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+}
+.people-bar > small {
+  min-width: 150px;
+  max-width: 255px;
+}
+.face-preview {
+  width: 40px;
+  height: 40px;
+  position: relative;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--item);
+}
+.face-preview img {
+  position: absolute;
+  max-width: none;
+}
+main > .chips .people-toggle {
+  border: 1px solid var(--teal);
+}

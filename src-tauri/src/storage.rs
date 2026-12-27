@@ -188,11 +188,16 @@ pub struct Preview {
 #[derive(Default)]
 pub struct Pending(Mutex<Option<Backup>>);
 fn snapshot(db: &Connection) -> Result<Backup> {
+    // Keep local face descriptors out of portable backups.
+    let mut analysis: HashMap<String, Analysis> = entries(db, "analysis")?;
+    for item in analysis.values_mut() {
+        item.faces = None;
+    }
     Ok(Backup {
         format: "ImageManager-1".into(),
         roots: roots(db)?,
         marks: entries(db, "marks")?,
-        analysis: entries(db, "analysis")?,
+        analysis,
     })
 }
 impl Backup {
@@ -203,7 +208,10 @@ impl Backup {
                 !k.rsplit_once('|')
                     .is_some_and(|(p, h)| !p.is_empty() && valid_hash(h))
             })
-            || self.analysis.keys().any(|h| !valid_hash(h))
+            || self
+                .analysis
+                .iter()
+                .any(|(h, a)| !valid_hash(h) || a.faces.is_some())
         {
             return Err("Invalid ImageManager backup".into());
         }
@@ -531,6 +539,7 @@ mod tests {
     }
     fn analysis() -> Analysis {
         Analysis {
+            faces: None,
             labels: vec!["二维码".into()],
             qr: Some("test content".into()),
             error: None,
@@ -696,7 +705,15 @@ mod tests {
         let b = Fixture::new("dest");
         let db = open(&a.0).unwrap();
         let hash = "b".repeat(64);
-        put(&db, "analysis", &hash, &analysis()).unwrap();
+        let mut record = analysis();
+        record.faces = Some(vec![FaceSample {
+            vector: vec![0.1; 128],
+            bounds: [0.2; 4],
+        }]);
+        put(&db, "analysis", &hash, &record).unwrap();
+        let restored: HashMap<String, Analysis> = entries(&db, "analysis").unwrap();
+        assert_eq!(restored[&hash].faces.as_ref().unwrap()[0].vector.len(), 128);
+        assert!(snapshot(&db).unwrap().analysis[&hash].faces.is_none());
         put(&db, "settings", "roots", &vec![&a.0]).unwrap();
         let key = format!("{}|{}", a.0.join("a.jpg").display(), hash);
         put(

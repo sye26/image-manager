@@ -1,6 +1,23 @@
 import * as face from "@vladmandic/face-api";
+import { sceneLabels, layoutLabels } from "./vision";
 import jsQR from "jsqr";
 
+type PixelTensor = ReturnType<typeof face.tf.browser.fromPixels>;
+type Classifier = { predict(input: unknown): { dataSync(): Float32Array } };
+const runtime = face.tf as typeof face.tf & {
+  loadLayersModel(url: string): Promise<Classifier>;
+};
+let mobile: Classifier;
+function classify(image: PixelTensor) {
+  const scores = face.tf.tidy(() => {
+    const tf = face.tf;
+    const resized = tf.image.resizeBilinear(image, [224, 224], true);
+    const normalized = tf.sub(tf.div(tf.cast(resized, "float32"), 127.5), 1);
+    const input = tf.expandDims(normalized, 0);
+    return mobile.predict(input).dataSync();
+  });
+  return sceneLabels(scores);
+}
 // The detector receives tensors, so it needs no DOM or HTML image elements.
 async function initialize() {
   face.env.setEnv({
@@ -12,7 +29,10 @@ async function initialize() {
   } as unknown as Parameters<typeof face.env.setEnv>[0]);
   // WebView2 and headless Edge may lack a usable GPU or WASM runtime.
   // The bundled browser runtime exposes these methods but the wrapper omits their declarations.
-  const tf = face.tf as typeof face.tf & {setBackend(name:string):Promise<boolean>;ready():Promise<void>};
+  const tf = face.tf as typeof face.tf & {
+    setBackend(name: string): Promise<boolean>;
+    ready(): Promise<void>;
+  };
   const accelerated =
     typeof OffscreenCanvas !== "undefined" &&
     new OffscreenCanvas(1, 1).getContext("webgl2");
@@ -21,7 +41,12 @@ async function initialize() {
       throw new Error("TensorFlow CPU unavailable");
   }
   await tf.ready();
-  await face.nets.tinyFaceDetector.loadFromUri(self.location.origin);
+  [mobile] = await Promise.all([
+    runtime.loadLayersModel(self.location.origin + "/models/mobilenet.json"),
+    face.nets.tinyFaceDetector.loadFromUri(self.location.origin),
+    face.nets.faceLandmark68TinyNet.loadFromUri(self.location.origin),
+    face.nets.faceRecognitionNet.loadFromUri(self.location.origin),
+  ]);
 }
 
 async function pixelsFor(src: string) {
@@ -74,15 +99,30 @@ async function analyze(src: string) {
   if (qr) labels.push("二维码");
   const input = face.tf.browser.fromPixels(image);
   try {
-    const faces = await face.detectAllFaces(
+    const layout = layoutLabels(image, !!qr);
+    if (layout.length) labels.unshift(...layout);
+    else if (!qr) labels.unshift(...classify(input));
+    const task = face.detectAllFaces(
       input,
       new face.TinyFaceDetectorOptions({
         inputSize: 416,
         scoreThreshold: 0.45,
       }),
     );
-    if (faces.length) labels.push("人脸");
-    return { labels, qr };
+    const descriptions = await task
+      .withFaceLandmarks(true)
+      .withFaceDescriptors()
+      .run();
+    if (!descriptions.length) return { labels, qr, faces: [] };
+    labels.unshift("人物", "人脸");
+    const faces = descriptions.map(({ detection, descriptor }) => {
+      const b = detection.box;
+      return {
+        vector: Array.from(descriptor),
+        box: [b.x / width, b.y / height, b.width / width, b.height / height],
+      };
+    });
+    return { labels, qr, faces };
   } finally {
     input.dispose();
   }

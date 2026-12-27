@@ -1,3 +1,4 @@
+import { PeopleBar, usePeople } from "./People";
 import { useMarks, relocate, initialMarks, type Marks } from "./markStore";
 import { Maintenance } from "./Maintenance";
 import { useSelection } from "./useSelection";
@@ -142,7 +143,9 @@ function App({ initialData }: { initialData: Marks }) {
   const scanning = useRef(false);
   const [criteria, setCriteria] = useState(defaults);
   const [expanded, expand] = useState(true);
+  const [groupFaces, groupByFace] = useState(false);
   function reset() {
+    groupByFace(false);
     setDomain("");
     setCriteria(defaults);
     F("");
@@ -479,7 +482,12 @@ function App({ initialData }: { initialData: Marks }) {
     say,
     async (p, data) => {
       const result = data.error
-        ? { labels: mark(p).ai || [], qr: saved[p.hash]?.qr, error: data.error }
+        ? {
+            ...saved[p.hash],
+            labels: mark(p).ai || [],
+            qr: saved[p.hash]?.qr,
+            error: data.error,
+          }
         : normalizeResult(data);
       await saveAnalysis(p.hash, result);
       setSaved((prev) => ({ ...prev, [p.hash]: result }));
@@ -498,6 +506,16 @@ function App({ initialData }: { initialData: Marks }) {
   );
   const analysis = manager.active("ai");
   const detection = manager.active("similar");
+  const people = usePeople(
+    groupFaces && view === tabs[3],
+    !!analysis,
+    visible,
+    saved,
+  );
+  useEffect(() => {
+    select([]);
+    area.current?.scrollTo(0, 0);
+  }, [groupFaces, people.selected]);
   function detect() {
     const byHash = new Map<string, Photo>();
     for (const p of [...visible].sort((a, b) => rankPhotos(a, b, isFavorite)))
@@ -530,6 +548,7 @@ function App({ initialData }: { initialData: Marks }) {
       .filter(
         (p) =>
           (!criteria.status || analysisStatus(p) === criteria.status) &&
+          (!people.matches || people.matches.has(p.hash)) &&
           matches(p, criteria) &&
           (!isQR || !domain || codeHost(saved[p.hash]?.qr || "") === domain) &&
           [
@@ -570,6 +589,7 @@ function App({ initialData }: { initialData: Marks }) {
     view,
     clean,
     similarRows,
+    people.matches,
     criteria,
     filter,
     query,
@@ -623,6 +643,7 @@ function App({ initialData }: { initialData: Marks }) {
           ),
         );
         manager.clearCheckpoint();
+        groupByFace(false);
       }
       setDomain("");
       F("");
@@ -749,7 +770,11 @@ function App({ initialData }: { initialData: Marks }) {
   }
   const filtersApplied = !!(criteria.date || criteria.size || criteria.status);
   const entireAIView =
-    view === tabs[3] && !query.trim() && !filter && !filtersApplied;
+    view === tabs[3] &&
+    (!groupFaces || !people.images.size) &&
+    !query.trim() &&
+    !filter &&
+    !filtersApplied;
   const analyzeItems = targets.length
     ? targets
     : entireAIView || isQR
@@ -760,24 +785,26 @@ function App({ initialData }: { initialData: Marks }) {
     !!progress ||
     !analyzeItems.length ||
     historyStatus === "loading";
-  function planAnalysis(force: boolean) {
+  function planAnalysis(force: boolean, upgrade = false) {
     const seen = new Set<string>();
     const items = analyzeItems.filter((p) => {
       if (seen.has(p.hash)) return false;
       seen.add(p.hash);
+      if (upgrade)
+        return analysisStatus(p) === "已分析" && !saved[p.hash]?.faces;
       return force || analysisStatus(p) !== "已分析";
     });
     return {
       items,
-      skipped: seen.size - items.length,
+      skipped: upgrade ? 0 : seen.size - items.length,
       duplicates: analyzeItems.length - seen.size,
     };
   }
-  function startAnalysis(force = false) {
+  function startAnalysis(force = false, upgrade = false) {
     showOptions(false);
     if (analysisDisabled) return;
     if (historyStatus === "error") return loadHistory();
-    const plan = planAnalysis(force);
+    const plan = planAnalysis(force, upgrade);
     if (!plan.items.length)
       return say(tr("当前范围内的图片均已分析，无需重复处理"));
     manager.start({ kind: "ai", force, ...plan });
@@ -1079,10 +1106,20 @@ function App({ initialData }: { initialData: Marks }) {
                   {tr("仅分析未分析的图片")}
                   <small>{tr("默认")}</small>
                 </button>
+                {analyzeItems.some(
+                  (p) =>
+                    analysisStatus(p) === "已分析" && !saved[p.hash]?.faces,
+                ) && (
+                  <button onClick={() => startAnalysis(false, true)}>
+                    <ScanFace />
+                    {tr("补充新分类")}
+                  </button>
+                )}
                 <button onClick={() => startAnalysis(true)}>
                   <RefreshCw />
                   {tr("强制重新分析")}
                 </button>
+                <small>{tr("人脸特征仅保存在本机，不随备份导出。")}</small>
               </div>
             )}
           </div>
@@ -1373,6 +1410,17 @@ function App({ initialData }: { initialData: Marks }) {
         </article>
         {view === tabs[3] && labels.length > 0 && (
           <div className="chips">
+            <button
+              className={"people-toggle" + (groupFaces ? " active" : "")}
+              aria-pressed={groupFaces}
+              onClick={() => {
+                groupByFace(!groupFaces);
+                F("");
+              }}
+            >
+              <ScanFace />
+              {tr("人物分组")}
+            </button>
             {labels.map((t) => (
               <button
                 className={filter === t ? "active" : ""}
@@ -1384,6 +1432,7 @@ function App({ initialData }: { initialData: Marks }) {
             ))}
           </div>
         )}
+        {view === tabs[3] && groupFaces && <PeopleBar people={people} />}
         <section ref={area} className="content" {...choice.events}>
           {!results.length ? (
             <div className="empty">

@@ -871,3 +871,66 @@ test("compact sidebar fits short windows and saves the spacing preference", asyn
   await expect(side.locator(".settings-link")).toBeInViewport();
   await expect(side.locator(".logo")).toBeInViewport();
 });
+
+test("group similar faces across photos and keep people in one frame apart", async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    const face = (v: number) => ({
+      vector: Array(128).fill(v),
+      box: [0.1, 0.1, 0.3, 0.3],
+    });
+    const item = (...people: number[]) => ({
+      faces: people.map(face),
+      labels: ["人脸", "人物"],
+    });
+    localStorage.setItem(
+      "test-results",
+      JSON.stringify({
+        hash0: item(0, 0.02),
+        hash1: item(0.001),
+        hash2: item(0.019),
+        hash3: { labels: ["动物", "猫"], faces: [] },
+      }),
+    );
+  });
+  await page.reload();
+  await page.locator("aside").getByText("AI 分类").click();
+  await page.getByRole("button", { name: "人物分组" }).click();
+  await expect(page.locator(".face-preview")).toHaveCount(2);
+  await expect(page.locator(".photo")).toHaveCount(3);
+  await page.locator(".face-preview").first().click();
+  await expect(page.locator(".photo")).toHaveCount(2);
+  await expect(page.locator(".caption span")).toHaveText(["1.png", "0.png"]);
+  await page.locator(".language-toggle").click();
+  await page.locator(".face-preview").last().click();
+  await expect(page.locator(".caption span")).toHaveText(["2.png", "0.png"]);
+  await page.getByRole("button", { name: "Group by face" }).click();
+  await page.locator(".search input").fill("cat");
+  await expect(page.locator(".caption span")).toHaveText("3.png");
+});
+test("update only older analyses without repeating completed or new photos", async ({
+  page,
+}) => {
+  await page.evaluate(() =>
+    localStorage.setItem(
+      "test-results",
+      JSON.stringify({
+        hash0: { labels: ["人脸"] },
+        hash1: { labels: ["文档"], faces: [] },
+      }),
+    ),
+  );
+  await page.reload();
+  await page.getByRole("button", { name: "分析选项" }).click();
+  await page.getByText("补充新分类", { exact: true }).click();
+  await expect(page.locator(".toast")).toContainText("完成 1 张", {
+    timeout: 25000,
+  });
+  const saved = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem("test-results")!),
+  );
+  expect(saved.hash0.faces).toEqual([]);
+  expect(saved.hash1.labels).toEqual(["文档"]);
+  expect(Object.keys(saved)).toHaveLength(2);
+});

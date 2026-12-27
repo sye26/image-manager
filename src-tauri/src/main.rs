@@ -439,7 +439,15 @@ async fn recycle(state: State<'_, Library>, items: HashMap<PathBuf, String>) -> 
     .map_err(|e| e.to_string())?
 }
 #[derive(Serialize, Deserialize)]
+struct FaceSample {
+    vector: Vec<f32>,
+    #[serde(rename = "box")]
+    bounds: [f32; 4],
+}
+#[derive(Serialize, Deserialize)]
 struct Analysis {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    faces: Option<Vec<FaceSample>>,
     labels: Vec<String>,
     qr: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -554,6 +562,7 @@ mod tests {
         let dir = Path::new("target").join(format!("test-analysis-{}", std::process::id()));
         let hash = "a".repeat(64);
         let mut result = Analysis {
+            faces: None,
             labels: vec!["二维码".into()],
             qr: Some("内容".into()),
             error: None,

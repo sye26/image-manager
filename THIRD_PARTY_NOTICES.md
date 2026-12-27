@@ -6,7 +6,11 @@ ImageManager's own code is licensed under [Apache-2.0](LICENSE). Dependencies re
 
 ## Model and frontend / 模型与前端
 
-[Vite configuration](vite.config.js) copies `tiny_face_detector_model.bin` and `tiny_face_detector_model-weights_manifest.json` from `@vladmandic/face-api/model/` into the build. See the [upstream package](https://github.com/vladmandic/face-api) and its [MIT notice](public/face-api-LICENSE.txt). The package's license is listed below. No independent license for the model weights is asserted here.
+[Vite configuration](vite.config.js) bundles Tiny Face Detector, the tiny 68-point landmark model and the recognition network from [face-api](https://github.com/vladmandic/face-api) with the [package notice](public/face-api-LICENSE.txt). No independent license for these weights is asserted here.
+
+The scene classifier uses [TensorFlow.js MobileNet V1](https://github.com/tensorflow/tfjs-models/tree/master/mobilenet) at 0.50 width and 224 px. [Original model and weight manifest](https://storage.googleapis.com/tfjs-models/tfjs/mobilenet_v1_0.50_224/model.json). The 55 unmodified weight shards were concatenated in manifest order into `public/models/mobilenet.bin` (SHA-256 `286de58469ed6a98ef6bb451a0b5a75b5a83ad480945100e7c4c33f11ac753d7`). The local manifest points to the combined file. The [TensorFlow.js models license](https://github.com/tensorflow/tfjs-models/blob/master/LICENSE) is Apache-2.0.
+
+人脸检测、关键点和特征模型来自 face-api。场景分类使用 TensorFlow.js MobileNet V1，按原清单顺序合并权重文件，便于离线加载。
 
 Tiny Face Detector 的权重和清单来自上述依赖包，构建时复制，运行时从本地加载。下表列出依赖包声明的许可，未另行为权重指定许可。
 
@@ -16,7 +20,7 @@ Tiny Face Detector 的权重和清单来自上述依赖包，构建时复制，�
 | scheduler | 0.27.0 | MIT | React scheduling / 任务调度 |
 | @tanstack/react-virtual, @tanstack/virtual-core | 3.13.12 | MIT | Virtual scrolling / 虚拟滚动 |
 | @tauri-apps/api | 2.12.4 | Apache-2.0 OR MIT | Native bridge / 桌面通信 |
-| @vladmandic/face-api | 1.7.15 | MIT | Face detection / 人脸检测 |
+| @vladmandic/face-api | 1.7.15 | MIT | Face detection, alignment and grouping / 人脸检测、对齐和分组 |
 | exifr | 7.1.3 | MIT | Metadata / 元数据 |
 | jsqr | 1.4.0 | Apache-2.0 | QR decoding / 二维码解码 |
 | lucide-react | 0.552.0 | ISC, including Feather notices | Icons / 图标 |

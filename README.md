@@ -35,6 +35,16 @@ The sidebar defaults to **Compact**. Choose **Settings → Sidebar spacing → S
 - Folder monitoring is on by default. If an external change is missed, refresh the library. When a file moves between scans, its marks follow only if the old and new paths can be matched unambiguously by content.
 - The desktop app imports the previous JSON index, folders, analysis and local marks into SQLite. Back up the data directory before upgrading. In **Settings**, expand the cache and backup section to review usage, clear individual categories or export a private JSON backup. Restore previews conflicts and keeps local values. **Back up original photos separately.**
 
+## Scenes, people and documents
+
+Run **AI analysis**, then open **AI categories**. Use the arrow next to AI analysis → **Update older results** to upgrade previously analyzed photos in the current scope. Normal analysis still skips completed photos. Use **Force reanalysis** to refresh all results in scope.
+
+- Search in English or Chinese for labels such as Animals, Cat, Landscape, Food, Architecture or Transport. The bundled MobileNet model maps confident object predictions to broad categories. Some photos receive only color or brightness labels.
+- Choose **Group by face** and click a face preview to browse matching photos. A group photo can appear under several people. Groups are suggestions based on visual similarity. Their numbers may change when the library changes. The app does not assign names.
+- Screenshot, Chat, Document and Receipt labels use page layout, contrast, text lines and panel shapes. They do not extract text. Dark themes, cropped pages, QR codes and complex backgrounds can affect results.
+
+Face descriptors are sensitive local data. JSON backups exclude them. See [Privacy](PRIVACY.md#english) for retention and removal.
+
 ## Screenshots
 
 The screenshots use synthetic sample images. Expand a view to see it at full size.

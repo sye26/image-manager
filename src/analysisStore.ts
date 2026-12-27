@@ -1,11 +1,42 @@
 import { invoke } from "@tauri-apps/api/core";
 import { desktop } from "./library";
-export type Analysis = { labels: string[]; qr?: string | null; error?: string };
-export function normalizeResult({ labels, qr, error }: Analysis): Analysis {
+export type FaceSample = {
+  vector: number[];
+  box: [number, number, number, number];
+};
+function validFace(sample: FaceSample) {
+  return (
+    Array.isArray(sample?.vector) &&
+    sample.vector.length === 128 &&
+    sample.vector.every(Number.isFinite) &&
+    Array.isArray(sample.box) &&
+    sample.box.length === 4 &&
+    sample.box.every(Number.isFinite) &&
+    sample.box[2] > 0 &&
+    sample.box[3] > 0
+  );
+}
+export type Analysis = {
+  faces?: FaceSample[];
+  labels: string[];
+  qr?: string | null;
+  error?: string;
+};
+export function normalizeResult({
+  labels,
+  qr,
+  error,
+  faces,
+}: Analysis): Analysis {
   const text = typeof qr === "string" && qr.trim() ? qr : null;
   const clean = labels.filter((v) => v !== "二维码");
   if (text) clean.push("二维码");
-  return { labels: clean, qr: text, error: error || undefined };
+  return {
+    labels: clean,
+    qr: text,
+    error: error || undefined,
+    faces: Array.isArray(faces) ? faces.filter(validFace) : undefined,
+  };
 }
 const prefix = "analysis:v1:";
 export async function restoreAnalysis() {

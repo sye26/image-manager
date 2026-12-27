@@ -74,7 +74,7 @@ export function Maintenance({
     }
   }
   const hints = {
-    analysis: "清除所有分析结果和二维码原文，保留手动标签。",
+    analysis: "清除分析结果、人脸特征和二维码原文，保留手动标签。",
     index: "下次扫描会重建索引。原图和标记不受影响。",
     thumbnails: "下次扫描会重新生成缩略图。",
     orphaned: "清除当前图库以外的缩略图和分析结果，包括已移出目录的记录。",

@@ -4,6 +4,8 @@
 
 ## Unreleased / 尚未发布
 
+- Add offline scene labels, local face grouping and layout-based screenshot, chat, document and receipt labels. 新增离线场景标签、人物分组及截图、聊天、文档和票据版面分类。
+
 - Build a bilingual Windows installer and portable ZIP with SHA-256 checksums and license notices. 新增中英文 Windows 安装程序、免安装 ZIP、SHA-256 校验清单及随附许可。
 - Default to compact sidebar spacing and offer standard spacing in Settings. 侧栏默认使用紧凑间距，可在设置中切换为标准间距。
 - Save only changed index entries on rescan and skip redundant background progress events. 复扫仅写入变更的索引，后台刷新跳过多余的进度通知。

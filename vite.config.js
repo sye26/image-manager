@@ -2,6 +2,9 @@ import { readFileSync } from "node:fs";
 const names = [
   "tiny_face_detector_model.bin",
   "tiny_face_detector_model-weights_manifest.json",
+  ...["face_landmark_68_tiny_model", "face_recognition_model"].flatMap(
+    (name) => [name + ".bin", name + "-weights_manifest.json"],
+  ),
 ];
 const read = (name) =>
   readFileSync("node_modules/@vladmandic/face-api/model/" + name);
