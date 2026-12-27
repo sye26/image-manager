@@ -2,6 +2,7 @@
 mod colors;
 mod native;
 mod storage;
+mod updates;
 use base64::{engine::general_purpose::STANDARD, Engine};
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
@@ -500,6 +501,7 @@ fn read_analysis(dir: &Path) -> io::Result<HashMap<String, Analysis>> {
 
 fn main() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .on_window_event(|window, event| {
             if let WindowEvent::DragDrop(event) = event {
                 let stage = match event {
@@ -544,6 +546,9 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             system_language,
+            updates::check_update,
+            updates::install_update,
+            updates::open_releases,
             folders,
             storage::load_analysis,
             storage::save_analysis,

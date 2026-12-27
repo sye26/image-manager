@@ -50,6 +50,9 @@ jobs:
   checks:
     needs: prepare
     uses: ./.github/workflows/windows.yml
+    secrets:
+      TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
     with:
       release-version: ${{ needs.prepare.outputs.version }}
 
@@ -75,6 +78,8 @@ jobs:
             digest=$(sha256sum "$file")
             printf '%s  %s\n' "${digest%% *}" "$file"
           done > actual.txt
+          test -s latest.json
+          test -s "ImageManager-$VERSION-windows-x64-setup.exe.sig"
           tr -d '\r' < SHA256SUMS.txt | diff -u actual.txt -
       - name: Publish verified files
         env:
@@ -94,4 +99,5 @@ jobs:
           gh release create "$tag" --verify-tag --title "ImageManager $tag" \
             --notes-file release-notes.md "${flags[@]}" \
             "ImageManager-$VERSION-windows-x64-setup.exe" \
-            "ImageManager-$VERSION-windows-x64-portable.zip" SHA256SUMS.txt
+            "ImageManager-$VERSION-windows-x64-portable.zip" SHA256SUMS.txt \
+            "ImageManager-$VERSION-windows-x64-setup.exe.sig" latest.json

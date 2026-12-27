@@ -7,6 +7,11 @@ on:
     branches: [main]
   workflow_dispatch:
   workflow_call:
+    secrets:
+      TAURI_SIGNING_PRIVATE_KEY:
+        required: true
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD:
+        required: true
     inputs:
       release-version:
         type: string
@@ -79,6 +84,26 @@ jobs:
         run: |
           if (!(Test-Path src-tauri/target/release/image-manager.exe)) { throw "Missing Windows executable" }
           git diff --exit-code -- pnpm-lock.yaml src-tauri/Cargo.lock
+      - name: Sign the verified NSIS installer for in-app updates
+        if: inputs.release-version != ''
+        env:
+          VERSION: ${{ inputs.release-version }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          if (!$env:TAURI_SIGNING_PRIVATE_KEY -or !$env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD) {
+            throw "Missing updater signing secrets. See docs/releases.md."
+          }
+          $version = $env:VERSION
+          pnpm exec tauri signer sign --app-version $version "src-tauri/target/distribution/$version/ImageManager-$version-windows-x64-setup.exe"
+      - name: Verify signature and prepare updater manifest
+        if: inputs.release-version != ''
+        env:
+          VERSION: ${{ inputs.release-version }}
+        run: |
+          node scripts/release.mjs "v$env:VERSION" --manifest
+          if ($LASTEXITCODE) { exit 1 }
+          cargo test --locked --manifest-path src-tauri/Cargo.toml updates::tests::verify_release_signature -- --ignored --exact
       - name: Stage verified Windows downloads
         if: inputs.release-version != ''
         uses: actions/upload-artifact@v7
@@ -88,6 +113,8 @@ jobs:
             src-tauri/target/distribution/${{ inputs.release-version }}/ImageManager-${{ inputs.release-version }}-windows-x64-setup.exe
             src-tauri/target/distribution/${{ inputs.release-version }}/ImageManager-${{ inputs.release-version }}-windows-x64-portable.zip
             src-tauri/target/distribution/${{ inputs.release-version }}/SHA256SUMS.txt
+            src-tauri/target/distribution/${{ inputs.release-version }}/ImageManager-${{ inputs.release-version }}-windows-x64-setup.exe.sig
+            src-tauri/target/distribution/${{ inputs.release-version }}/latest.json
           if-no-files-found: error
           compression-level: 0
           retention-days: 7

@@ -27,6 +27,7 @@ coverage/
 .npmrc
 *.pem
 *.key
+*.key.password
 *.pfx
 *.p12
 /src-tauri/.cargo/config.toml

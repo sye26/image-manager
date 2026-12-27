@@ -6,6 +6,8 @@
 
 ImageManager reads photos in folders you add. The app runs its scanner, color analysis, face detection, QR decoder and similarity comparison on this device. It includes the face detector weights and has no account sign-in, photo upload or analytics service. A network share or synced folder you choose can still transfer files through its own provider.
 
+Checking for updates contacts GitHub and its download servers. Startup checks are off by default. These requests expose standard connection data such as your IP address, but contain no photos, folder paths or analysis results. Installation requires an explicit click.
+
 ### What stays on the device
 
 The Windows desktop data directory is `%LOCALAPPDATA%\local.sheet9.imagemanager`.
@@ -34,6 +36,8 @@ Removing a folder or hiding a photo may leave its descriptors on disk. Clear ana
 - CSV exports include full paths and tags. They omit decoded QR contents. Original copies retain metadata. Copied QR text may persist in clipboard history. Check exports, clipboard history, backups and screenshots before sharing.
 
 ## 简体中文
+
+检查更新会访问 GitHub 和下载服务器。默认关闭启动检查。请求会暴露 IP 地址等常规连接信息，不发送图片、目录路径或分析结果。只有主动点击下载并安装后才会更新。
 
 ImageManager 读取你添加的目录，在本机扫描图片、分析色调、检测人脸、解码二维码并比较相似度。人脸检测模型随应用打包。应用没有账号登录、图片上传或统计服务。自行选择的共享目录或云同步目录可能由其提供方传输文件。
 

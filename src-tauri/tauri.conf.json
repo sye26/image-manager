@@ -34,6 +34,14 @@
       "csp": "default-src 'self'; img-src 'self' asset: http://asset.localhost blob: data:; connect-src ipc: http://ipc.localhost 'self' http://asset.localhost asset:; style-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval'"
     }
   },
+  "plugins": {
+    "updater": {
+      "endpoints": ["https://github.com/sye26/image-manager/releases/latest/download/latest.json"],
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDI5QkUyNTVBQkNENjg2MTMKUldRVGh0YThXaVcrS1RsUExoc25lRkY3dWg0NTQxeS93Q2c0RC9jY2E0WERJVFRwYW0xcjFWSDgK",
+      "requireSignedVersion": true,
+      "windows": { "installMode": "passive" }
+    }
+  },
   "bundle": {
     "active": false,
     "icon": [

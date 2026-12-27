@@ -357,5 +357,21 @@
   "蓝色": "Blue",
   "紫色": "Purple",
   "粉色": "Pink",
-  "透明": "Transparent"
+  "透明": "Transparent",
+  "检查更新": "Check for updates",
+  "启动时检查更新": "Check for updates on startup",
+  "正在检查更新…": "Checking for updates…",
+  "已是最新正式版": "Up to date",
+  "发现新版本": "Update available",
+  "检查失败，请检查网络后重试。": "Could not check for updates. Check your connection and retry.",
+  "下载并安装": "Download and install",
+  "安装完成后将自动重启，请先保存工作。": "The app will restart after installation. Save your work first.",
+  "打开下载页": "Open downloads",
+  "免安装版请下载 ZIP 并解压到新目录。": "For portable copies, extract the new ZIP to a new folder.",
+  "请先等待当前任务完成。": "Wait for current tasks to finish.",
+  "更新失败，请重新检查更新或前往发布页下载。": "Update failed. Check again or download from the releases page.",
+  "正在下载安装包…": "Downloading installer…",
+  "正在安装，即将重启…": "Installing and restarting…",
+  "通过 GitHub 检查正式版，不发送图库信息。": "Checks GitHub for stable releases without sending library data.",
+  "无法打开发布页。": "Could not open the release page."
 }

@@ -22,6 +22,12 @@ image= {version="0.25",default-features=false,features= ["jpeg", "png", "gif", "
 
 base64="0.22"
 windows = { version="0.62", features= ["Win32_Globalization", "Win32_System_Com", "Win32_UI_Shell", "Win32_Storage_FileSystem"] }
+tauri-plugin-updater = { version = "2.14.1", default-features = false, features = ["rustls-tls"] }
+reqwest = { version = "0.13", default-features = false, features = ["json"] }
+semver = "1"
+
+[dev-dependencies]
+minisign-verify = "0.3"
 
 [profile.dev.package.image]
 opt-level = 2

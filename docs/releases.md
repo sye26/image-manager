@@ -4,6 +4,10 @@
 
 ## English
 
+Before publishing, configure the repository Actions secrets `TAURI_SIGNING_PRIVATE_KEY` (the complete encrypted Tauri key file contents) and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` (its plaintext password). The key must match the public key in `src-tauri/tauri.conf.json`. Back up both securely outside Git. Windows DPAPI-protected passwords must be decrypted under the original account before migration. Never paste credentials into issues or logs. Forks need their own key pair and matching public key before distribution. See the [Tauri updater guide](https://v2.tauri.app/plugin/updater/).
+
+Releases include the installer signature (`.exe.sig`) and `latest.json`. The workflow signs the verified installer with its version and checks the manifest, embedded public key and signature before publishing. Missing secrets block releases. Normal builds and PRs need no signing secrets. The updater signature is independent of Windows Authenticode.
+
 1. Set the same version without `v` in `package.json`, `src-tauri/tauri.conf.json` and `src-tauri/Cargo.toml`. Refresh the application entry in `src-tauri/Cargo.lock` with `cargo check --manifest-path src-tauri/Cargo.toml`. Include the full suffix for previews, e.g. `0.3.0-beta.1` or `0.3.0-rc.1`.
 2. Move the relevant Unreleased notes into a unique heading such as `## 0.2.0` in CHANGELOG.md. Use level-three headings inside the notes. Preview the extracted text with `node scripts/release.mjs v0.2.0`, substituting the intended tag. Commit the files and push the reviewed commit to main.
 3. Choose **one** trigger. Push a tag on the intended commit with `git tag v0.2.0` followed by `git push origin v0.2.0`, or use **Actions → Release → Run workflow**, select main and enter the tag. The manual run creates a missing tag on the selected commit after checks pass. A normal push to main only runs checks.
@@ -12,6 +16,10 @@
 Only the publish job requests write access through the built-in GitHub token. Repository rules must allow the tag and release. A failed build or audit blocks publication. Retry a failed run on the same commit. If an upload left a draft, inspect its assets before retrying. The workflow does not replace releases or move tags.
 
 ## 简体中文
+
+发布前在仓库 Settings → Secrets and variables → Actions 配置 `TAURI_SIGNING_PRIVATE_KEY`（完整的加密私钥文件内容）和 `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`（解密私钥所需的原始密码）。私钥须匹配 `src-tauri/tauri.conf.json` 中的公钥。在 Git 之外安全备份私钥和密码。Windows DPAPI 保护的密码需用原用户账户解密后再迁移，不能直接把密文填进 GitHub。不要将凭据贴入日志或工单。独立分发的 Fork 应自行生成密钥对并更换内置公钥。参阅 [Tauri 更新文档](https://v2.tauri.app/plugin/updater/)。
+
+发布附件包含安装包签名 `.exe.sig` 和更新清单 `latest.json`。工作流将版本号绑定到安装包签名，发布前检查清单并用内置公钥验签。缺少密钥会阻止发布，普通构建和 PR 无需密钥。更新签名与 Windows Authenticode 代码签名相互独立。
 
 1. 将 `package.json`、`src-tauri/tauri.conf.json` 和 `src-tauri/Cargo.toml` 的版本号统一，不加 `v`。运行 `cargo check --manifest-path src-tauri/Cargo.toml` 同步 `src-tauri/Cargo.lock`。预发布版保留完整后缀，例如 `0.3.0-beta.1` 或 `0.3.0-rc.1`。
 2. 在 CHANGELOG.md 中将待发布内容移到唯一的二级标题下，例如 `## 0.2.0`。内部小节使用三级标题。运行 `node scripts/release.mjs v0.2.0` 预览发布说明，示例标签请替换为目标标签。确认后提交并推送到 main。

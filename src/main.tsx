@@ -1,5 +1,6 @@
 import { PeopleBar, usePeople } from "./People";
 import { useMarks, relocate, initialMarks, type Marks } from "./markStore";
+import { useUpdates } from "./Updates";
 import { Maintenance } from "./Maintenance";
 import { useSelection } from "./useSelection";
 import {
@@ -186,6 +187,7 @@ function App({ initialData }: { initialData: Marks }) {
   const { marks, setMarks, flush } = useMarks(initialData, (e) =>
     say(tr("标记保存失败") + " " + errorText(e)),
   );
+  const updates = useUpdates(flush, wait);
   const [watching, setWatch] = useState(
     () => localStorage.getItem("watch-folders") !== "off",
   );
@@ -1012,6 +1014,9 @@ function App({ initialData }: { initialData: Marks }) {
         <button className="settings-link" onClick={() => B("设置中心")}>
           <Settings />
           {tr("设置中心")}
+          {updates.available && (
+            <span className="update-badge">v{updates.available}</span>
+          )}
         </button>
         <footer>
           <HardDrive />
@@ -1886,6 +1891,9 @@ function App({ initialData }: { initialData: Marks }) {
                 setThreshold={setThreshold}
               >
                 <Maintenance
+                  updates={(locked) =>
+                    updates.panel(locked || scanning.current || !!busy)
+                  }
                   watching={watching}
                   changeWatch={(v) => {
                     setWatch(v);

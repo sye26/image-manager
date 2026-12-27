@@ -4,6 +4,8 @@
 
 ## Unreleased / 尚未发布
 
+- Check for stable updates in Settings and install verified Windows updates with a restart. 设置中心支持检查正式版更新，验证签名后安装并重启。
+
 ## 0.2.0
 
 - Automate Windows releases and previews with verified downloads. 自动发布 Windows 正式版和预发布版，附带校验清单。

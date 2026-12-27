@@ -35,6 +35,24 @@ test.beforeEach(async ({ page }) => {
               ? "data:image/png;base64,YmFk"
               : qr,
           invoke: async (cmd, args) => {
+            if (cmd === "check_update") {
+              const mode = localStorage.getItem("test-update");
+              if (mode === "offline") throw Error();
+              if (!mode) return null;
+              return {
+                version: "1.2.3",
+                notes: "New features",
+                installed: mode === "setup",
+              };
+            }
+            if (cmd === "install_update") {
+              localStorage.setItem("install-request", args.version);
+              window.dispatchEvent(
+                new CustomEvent("update-progress", { detail: [50, 100] }),
+              );
+              await new Promise((resolve) => setTimeout(resolve, 800));
+              throw Error("Invalid signature");
+            }
             if (cmd === "load_marks")
               return (
                 JSON.parse(localStorage.getItem("test-marks") || "null") ||
@@ -985,4 +1003,42 @@ test("legacy standard layout switches the full library live and keeps filters", 
     .toBe(standard.gallery);
   await page.reload();
   await expect(page.locator(".app")).not.toHaveClass(/compact/);
+});
+test("manual update checks, retries and signed installer failure", async ({
+  page,
+}) => {
+  await page.locator(".settings-link").click();
+  const check = page.getByRole("button", { name: "检查更新", exact: true });
+  await expect(page.getByLabel("启动时检查更新")).not.toBeChecked();
+  await check.click();
+  await expect(page.getByText("已是最新正式版")).toBeVisible();
+  await page.evaluate(() => localStorage.setItem("test-update", "offline"));
+  await check.click();
+  await expect(page.getByText(/检查失败，请/)).toBeVisible();
+  await page.evaluate(() => localStorage.setItem("test-update", "setup"));
+  await check.click();
+  await expect(page.getByText("New features")).toBeVisible();
+  expect(
+    await page.evaluate(() => localStorage.getItem("install-request")),
+  ).toBeNull();
+  await page.getByRole("button", { name: "下载并安装" }).click();
+  await expect(page.locator(".progress")).toContainText("50%");
+  await expect(page.getByText(/更新失败，请/)).toBeVisible();
+  expect(
+    await page.evaluate(() => localStorage.getItem("install-request")),
+  ).toBe("1.2.3");
+});
+test("startup opt-in and portable updates in English", async ({ page }) => {
+  await page.locator(".settings-link").click();
+  await page.getByLabel("启动时检查更新").check();
+  await page.evaluate(() => {
+    localStorage.setItem("test-update", "portable");
+    localStorage.setItem("language", "en");
+  });
+  await page.reload();
+  await expect(page.locator(".update-badge")).toHaveText("v1.2.3");
+  await page.locator(".settings-link").click();
+  await expect(page.getByLabel("Check for updates on startup")).toBeChecked();
+  await expect(page.getByText("Open downloads")).toBeVisible();
+  await expect(page.getByText("Download and install")).toHaveCount(0);
 });

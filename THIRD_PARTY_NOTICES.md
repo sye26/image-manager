@@ -32,6 +32,10 @@ Tiny Face Detector 的权重和清单来自上述依赖包，构建时复制，�
 | rusqlite | 0.44.0 | MIT |
 | notify | 8.2.2 | CC0-1.0 |
 | tauri | 2.12.5 | Apache-2.0 OR MIT |
+| tauri-plugin-updater | 2.14.1 | Apache-2.0 OR MIT |
+| reqwest | 0.13.5 | MIT OR Apache-2.0 |
+| semver | 1.0.28 | MIT OR Apache-2.0 |
+| minisign-verify | 0.3.2 | MIT |
 | tauri-build | 2.7.4 | Apache-2.0 OR MIT |
 | windows | 0.62.2 | MIT OR Apache-2.0 |
 | serde | 1.0.230 | MIT OR Apache-2.0 |

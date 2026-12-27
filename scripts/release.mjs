@@ -28,10 +28,7 @@ export function prepareRelease(
     if (actual !== version)
       throw Error(file + " version " + actual + " does not match " + tag);
   }
-  const sections = changelog
-    .replaceAll("\r\n", "\n")
-    .split(/^## +/m)
-    .slice(1);
+  const sections = changelog.replaceAll("\r\n", "\n").split(/^## +/m).slice(1);
   const matches = sections.filter(
     (section) => section.split(/\s/, 1)[0] === version,
   );
@@ -54,7 +51,27 @@ if (
     lock: read("src-tauri/Cargo.lock"),
     changelog: read("CHANGELOG.md"),
   });
-  if (process.env.GITHUB_OUTPUT) {
+  if (process.argv[3] === "--manifest") {
+    const { version, notes } = result;
+    const directory = "src-tauri/target/distribution/" + version + "/";
+    const file = "ImageManager-" + version + "-windows-x64-setup.exe";
+    const signature = read(directory + file + ".sig").trim();
+    if (!signature) throw Error("Missing updater signature");
+    const url =
+      "https://github.com/sye26/image-manager/releases/download/v" +
+      version +
+      "/" +
+      file;
+    const manifest = {
+      version,
+      notes,
+      platforms: { "windows-x86_64": { url, signature } },
+    };
+    writeFileSync(
+      new URL("../" + directory + "latest.json", import.meta.url),
+      JSON.stringify(manifest, null, 2) + "\n",
+    );
+  } else if (process.env.GITHUB_OUTPUT) {
     writeFileSync("release-notes.md", result.notes + "\n");
     appendFileSync(
       process.env.GITHUB_OUTPUT,

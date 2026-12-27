@@ -34,6 +34,7 @@ type Preview = {
   conflicts: number;
 };
 export function Maintenance({
+  updates,
   watching,
   changeWatch,
   locked,
@@ -42,6 +43,7 @@ export function Maintenance({
   flush,
   cleared,
 }: {
+  updates: (locked: boolean) => React.ReactNode;
   watching: boolean;
   changeWatch: (v: boolean) => void;
   locked: boolean;
@@ -98,6 +100,7 @@ export function Maintenance({
           <option value="dark">{tr("深色")}</option>
         </select>
       </label>
+      {updates(disabled)}
       {desktop && (
         <>
           <label>
