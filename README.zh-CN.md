@@ -58,6 +58,12 @@
 
 </details>
 
+## Windows 安装包与免安装版
+
+在已按下文准备好开发环境的 Windows x64 电脑上运行 `pnpm run package:win`。首次构建可能需要联网下载 NSIS 工具。当前用户安装程序、免安装 ZIP 和 `SHA256SUMS.txt` 会生成在 `src-tauri/target/distribution/<版本号>/`。运行 `pnpm run verify:win` 可对照当前本地构建重新校验。
+
+下载后可在 PowerShell 运行 `Get-FileHash -Algorithm SHA256 -LiteralPath .\your-file.zip`，将示例文件名换为实际文件名，并与可信来源的校验清单比对。本地构建未签名。安装或切换版本前请阅读 [Windows 使用说明](WINDOWS.md#简体中文)。
+
 ## 快速开始
 
 在 Windows 开发环境中，从项目根目录执行以下命令。首次安装所需工具见[开发](#开发)。

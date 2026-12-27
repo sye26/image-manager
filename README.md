@@ -67,6 +67,12 @@ The screenshots use synthetic sample images. Expand a view to see it at full siz
 
 </details>
 
+## Windows packages
+
+On a Windows x64 development machine with the prerequisites below, run `pnpm run package:win` to build both packages. The first build may download the NSIS tools. Look under `src-tauri/target/distribution/<version>/` for the per-user installer, portable ZIP and `SHA256SUMS.txt`. Run `pnpm run verify:win` to check them against the current local build.
+
+To check a downloaded file, run `Get-FileHash -Algorithm SHA256 -LiteralPath .\your-file.zip` in PowerShell with the actual file name and compare the hash with a trusted copy of the checksum list. Local builds are unsigned. Read the [Windows guide](WINDOWS.md#english) before installing or switching editions.
+
 ## Run from source
 
 Use Windows 10 or 11 x64 with Node.js 24, pnpm 11.22.0, stable Rust MSVC, Visual Studio Build Tools with **Desktop development with C++**, the Windows SDK and WebView2 Runtime. The UI tests use Microsoft Edge.

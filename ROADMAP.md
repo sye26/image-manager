@@ -8,7 +8,7 @@ These are proposals, without fixed release dates. 下面是待评估的方向，
 | --- | --- | --- |
 | 0.2.0 / 已实现 | Library storage controls / 图库缓存管理 | Show disk use by data type and let people remove thumbnails or analysis independently, without touching originals. 分项显示占用，清理缓存时保留原图。 |
 | 0.2.0 / 已实现 | Backup and restore / 标记备份与恢复 | Round-trip favorites, hidden flags and tags, with a preview before importing. 导入前预览冲突，支持迁移收藏、隐藏状态与标签。 |
-| Next / 近期 | Windows distribution / Windows 分发 | Test portable builds and installers on clean systems, verify checksums and include license notices. 在全新系统验证安装、升级、卸载和校验值。 |
+| In progress / 进行中 | Windows distribution / Windows 分发 | Verify upgrades from older releases and launch on clean Windows 10 and 11 systems. 在全新 Windows 10 和 11 环境验证旧版升级与启动。 |
 | In progress / 进行中 | Large libraries / 大型图库 | Extend the local scan benchmark to larger libraries and full UI rendering. 将本地扫描基准扩展到更大的图库和完整界面渲染。 |
 | Research / 探索 | Similarity matching / 相似度检测 | Evaluate crops and rotations against known pairs and track false positives. 评估裁剪、旋转及误匹配，保留人工复核。 |
 

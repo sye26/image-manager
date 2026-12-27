@@ -9,6 +9,8 @@
     "dev": "vite --port 1420 --strictPort",
     "build": "tsc && vite build",
     "test": "pnpm build && playwright test && cargo test --manifest-path src-tauri/Cargo.toml",
+    "package:win": "pnpm tauri build --config src-tauri/distribution.json -- --locked && powershell.exe -NoProfile -File scripts/package-windows.ps1",
+    "verify:win": "powershell.exe -NoProfile -File scripts/package-windows.ps1 -VerifyOnly",
     "tauri": "tauri"
   },
   "dependencies": {

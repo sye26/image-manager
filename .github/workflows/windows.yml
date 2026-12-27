@@ -63,8 +63,12 @@ jobs:
           retention-days: 7
       - run: cargo clippy --locked --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
       - run: cargo test --locked --manifest-path src-tauri/Cargo.toml
-      - name: Build Windows executable
-        run: pnpm tauri build --no-bundle -- --locked
+      - name: Build and verify portable ZIP and NSIS installer
+        run: pnpm run package:win
+      - name: Verify installation, reinstallation and removal
+        timeout-minutes: 8
+        shell: pwsh
+        run: ./scripts/test-install.ps1
       - name: Verify executable and lockfiles
         run: |
           if (!(Test-Path src-tauri/target/release/image-manager.exe)) { throw "Missing Windows executable" }

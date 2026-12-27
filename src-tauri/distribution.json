@@ -1,0 +1,26 @@
+{
+  "bundle": {
+    "active": true,
+    "targets": [
+      "nsis"
+    ],
+    "resources": {
+      "../LICENSE": "LICENSE",
+      "../THIRD_PARTY_NOTICES.md": "THIRD_PARTY_NOTICES.md",
+      "../docs/third-party-licenses.txt": "docs/third-party-licenses.txt",
+      "../public/face-api-LICENSE.txt": "public/face-api-LICENSE.txt",
+      "../PRIVACY.md": "PRIVACY.md",
+      "../WINDOWS.md": "WINDOWS.md"
+    },
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": [
+          "English",
+          "SimpChinese"
+        ],
+        "displayLanguageSelector": true
+      }
+    }
+  }
+}
