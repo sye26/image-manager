@@ -8,6 +8,16 @@
   <img src="docs/project-info.svg" alt="v0.2.0 · Windows x64 · Tauri 2 · React 19 · Apache-2.0">
 </p>
 
+<p align="center">
+  <a href="https://github.com/sye26/image-manager/releases/latest"><img src="https://img.shields.io/badge/下载最新版-Windows_x64-0969da?style=for-the-badge" alt="下载 Windows x64 最新正式版"></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/sye26/image-manager/releases/latest"><img src="https://img.shields.io/github/v/release/sye26/image-manager" alt="最新正式版"></a>
+  <a href="https://github.com/sye26/image-manager/releases"><img src="https://img.shields.io/github/downloads/sye26/image-manager/total" alt="累计下载量"></a>
+  <a href="https://github.com/sye26/image-manager/actions/workflows/windows.yml"><img src="https://github.com/sye26/image-manager/actions/workflows/windows.yml/badge.svg?branch=main" alt="Windows 构建状态"></a>
+</p>
+
 [English](README.md) · [快速开始](#快速开始) · [隐私说明](PRIVACY.md#简体中文) · [更新日志](CHANGELOG.md) · [路线图](ROADMAP.md) · [开发与贡献](CONTRIBUTING.md)
 
 **Windows 本地图片管理工具。** 把多个文件夹加入同一图库，按拍摄时间、尺寸和标签筛选，并排比较相似图片，决定保留哪一张。添加目录时原图保留在原位置，人脸检测、二维码解码和色调分析均在本机完成。
@@ -59,6 +69,8 @@
 </details>
 
 ## Windows 安装包与免安装版
+
+前往[最新正式版](https://github.com/sye26/image-manager/releases/latest)，在 **Assets** 中选择 `-setup.exe` 安装程序或 `-portable.zip` 免安装包。校验清单为 `SHA256SUMS.txt`。[所有版本](https://github.com/sye26/image-manager/releases)包含 Beta 和 RC 预发布版。维护者请参阅[发布流程](docs/releases.md#简体中文)。
 
 在已按下文准备好开发环境的 Windows x64 电脑上运行 `pnpm run package:win`。首次构建可能需要联网下载 NSIS 工具。当前用户安装程序、免安装 ZIP 和 `SHA256SUMS.txt` 会生成在 `src-tauri/target/distribution/<版本号>/`。运行 `pnpm run verify:win` 可对照当前本地构建重新校验。
 

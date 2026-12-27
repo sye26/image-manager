@@ -4,6 +4,10 @@
 
 ## Unreleased / 尚未发布
 
+## 0.2.0
+
+- Automate Windows releases and previews with verified downloads. 自动发布 Windows 正式版和预发布版，附带校验清单。
+
 - Show the dominant color and filter by multiple colors without running AI analysis. 扫描时识别主色调，支持多选筛选和查看代表色值。
 
 - Add offline scene labels, local face grouping and layout-based screenshot, chat, document and receipt labels. 新增离线场景标签、人物分组及截图、聊天、文档和票据版面分类。
@@ -13,14 +17,12 @@
 - Save only changed index entries on rescan and skip redundant background progress events. 复扫仅写入变更的索引，后台刷新跳过多余的进度通知。
 - Update bundled SQLite to 3.55.0 to address [RUSTSEC-2026-0459](https://rustsec.org/advisories/RUSTSEC-2026-0459.html). 升级内置 SQLite 至 3.55.0，修复安全审计报告的问题。
 
-### 0.2.0
-
 - Migrate the desktop library to SQLite. Add cache controls and JSON backup with a merge preview. 桌面图库迁移至 SQLite，支持分项清理缓存和预览合并备份。
 - Watch folders and preserve marks on unambiguous moves and renames. 监听文件夹变化，在可唯一匹配的移动和改名后保留标记。
 - Add a photo context menu, range and drag selection, inversion, QR search and domain filtering, and light, dark and system themes. 新增右键菜单、连续选择、框选、反选、二维码搜索与域名筛选，以及浅色、深色和跟随系统主题。
 - Fall back to CPU analysis when WebGL is unavailable and test that path in Windows CI. 无 WebGL 时回退至 CPU 分析，并在 Windows CI 中覆盖该场景。
 
-### 0.1.0 development snapshot / 0.1.0 开发版
+## 0.1.0 development snapshot / 0.1.0 开发版
 
 - **Library / 图库** — Index multiple folders, read EXIF, filter by date, long edge, resolution and analysis status, and browse virtualized grids and lists. 支持多目录拖放、元数据读取、组合筛选和虚拟滚动。
 - **Local analysis / 本地分析** — Detect faces, decode QR text and classify colors. Reuse successful results by file hash and resume interrupted analysis. 仅记录解码成功的二维码，默认跳过已分析图片，支持暂停、恢复、失败重试和强制重跑。

@@ -1,0 +1,97 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "New release tag on main (vX.Y.Z, vX.Y.Z-beta.N or vX.Y.Z-rc.N)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.metadata.outputs.version }}
+      prerelease: ${{ steps.metadata.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - id: metadata
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch && "$GITHUB_REF" != refs/heads/main ]]; then
+            echo "::error::Select main for manual releases"
+            exit 1
+          fi
+          node scripts/release.mjs "$TAG"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-notes
+          path: release-notes.md
+          if-no-files-found: error
+          retention-days: 7
+
+  checks:
+    needs: prepare
+    uses: ./.github/workflows/windows.yml
+    with:
+      release-version: ${{ needs.prepare.outputs.version }}
+
+  publish:
+    needs: [prepare, checks]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+      PREVIEW: ${{ needs.prepare.outputs.prerelease }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: release-notes
+      - uses: actions/download-artifact@v8
+        with:
+          name: windows-release
+      - name: Verify both downloads
+        run: |
+          for file in "ImageManager-$VERSION-windows-x64-setup.exe" "ImageManager-$VERSION-windows-x64-portable.zip"; do
+            test -s "$file"
+            digest=$(sha256sum "$file")
+            printf '%s  %s\n' "${digest%% *}" "$file"
+          done > actual.txt
+          tr -d '\r' < SHA256SUMS.txt | diff -u actual.txt -
+      - name: Publish verified files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          tag="v$VERSION"
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            refs=$(gh api "repos/$GH_REPO/git/matching-refs/tags/$tag" --jq '.[].ref')
+            if ! grep -Fxq "refs/tags/$tag" <<< "$refs"; then
+              gh api --method POST "repos/$GH_REPO/git/refs" -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA"
+            fi
+          fi
+          test "$(gh api "repos/$GH_REPO/commits/refs%2Ftags%2F$tag" --jq .sha)" = "$GITHUB_SHA"
+          flags=()
+          if [[ "$PREVIEW" == true ]]; then flags=(--prerelease --latest=false); fi
+          gh release create "$tag" --verify-tag --title "ImageManager $tag" \
+            --notes-file release-notes.md "${flags[@]}" \
+            "ImageManager-$VERSION-windows-x64-setup.exe" \
+            "ImageManager-$VERSION-windows-x64-portable.zip" SHA256SUMS.txt

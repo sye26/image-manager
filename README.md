@@ -8,6 +8,16 @@
   <img src="docs/project-info.svg" alt="v0.2.0 · Windows x64 · Tauri 2 · React 19 · Apache-2.0">
 </p>
 
+<p align="center">
+  <a href="https://github.com/sye26/image-manager/releases/latest"><img src="https://img.shields.io/badge/Download_latest-Windows_x64-0969da?style=for-the-badge" alt="Download the latest stable release for Windows x64"></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/sye26/image-manager/releases/latest"><img src="https://img.shields.io/github/v/release/sye26/image-manager" alt="Latest release"></a>
+  <a href="https://github.com/sye26/image-manager/releases"><img src="https://img.shields.io/github/downloads/sye26/image-manager/total" alt="Total downloads"></a>
+  <a href="https://github.com/sye26/image-manager/actions/workflows/windows.yml"><img src="https://github.com/sye26/image-manager/actions/workflows/windows.yml/badge.svg?branch=main" alt="Windows checks"></a>
+</p>
+
 [简体中文](README.zh-CN.md) · [Run from source](#run-from-source) · [Privacy](PRIVACY.md#english) · [Changelog](CHANGELOG.md) · [Roadmap](ROADMAP.md) · [Contributing](CONTRIBUTING.md)
 
 **A local photo library for Windows.** Browse several folders together, find related photos and compare copies before deciding what to keep. ImageManager leaves originals in place when you add folders. Face detection, QR decoding and color analysis run on your device.
@@ -84,6 +94,8 @@ The screenshots use synthetic sample images. Expand a view to see it at full siz
 </details>
 
 ## Windows packages
+
+Open the [latest stable release](https://github.com/sye26/image-manager/releases/latest) and choose the `-setup.exe` installer or the `-portable.zip` archive under **Assets**. Download `SHA256SUMS.txt` to verify the file. See [all releases](https://github.com/sye26/image-manager/releases) for Beta and RC builds. Maintainers can follow the [release guide](docs/releases.md#english).
 
 On a Windows x64 development machine with the prerequisites below, run `pnpm run package:win` to build both packages. The first build may download the NSIS tools. Look under `src-tauri/target/distribution/<version>/` for the per-user installer, portable ZIP and `SHA256SUMS.txt`. Run `pnpm run verify:win` to check them against the current local build.
 
