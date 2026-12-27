@@ -90,6 +90,7 @@ input::placeholder {
   flex: 1;
 }
 .app {
+  --gutter: 32px;
   display: flex;
   height: 100vh;
   min-width: 940px;
@@ -217,7 +218,7 @@ main {
   flex-direction: column;
 }
 header {
-  padding: 0 32px;
+  padding: 0 var(--gutter);
   height: 78px;
   flex: none;
   border-bottom: 1px solid var(--line);
@@ -311,7 +312,7 @@ header .analysis-controls button[aria-expanded="true"] {
   background: var(--focus);
 }
 article {
-  padding: 28px 32px 0;
+  padding: 28px var(--gutter) 0;
 }
 .title {
   gap: 12px;
@@ -383,7 +384,7 @@ i {
   box-shadow: 0 1px 4px #122d411f;
 }
 .content {
-  padding: 0 32px 22px;
+  padding: 0 var(--gutter) 22px;
   overflow: auto;
   flex: 1;
 }
@@ -664,7 +665,7 @@ form input {
   display: flex;
   align-items: center;
   gap: 14px;
-  padding: 6px 32px;
+  padding: 6px var(--gutter);
   color: var(--teal);
   background: var(--focus);
   font-size: 13px;
@@ -705,7 +706,7 @@ form input {
   color: white;
 }
 main > .chips {
-  margin: 14px 32px;
+  margin: 14px var(--gutter);
   max-height: 84px;
   overflow: auto;
 }
@@ -837,7 +838,7 @@ main > .chips {
   display: flex;
   align-items: center;
   gap: 9px;
-  padding: 8px 32px;
+  padding: 8px var(--gutter);
   color: var(--teal);
   font-size: 13px;
   background: var(--focus);
@@ -937,8 +938,7 @@ dialog.removal::backdrop {
   left: 0;
   width: 100%;
   display: grid;
-  gap: 16px;
-  padding: 0 0 16px;
+  padding: 0;
 }
 .gallery-row h3 {
   margin: 8px 0 0;
@@ -1245,8 +1245,10 @@ header .language-toggle:hover {
     gap: 6px;
     padding-left: 4px;
   }
+  .app {
+    --gutter: 16px;
+  }
   header {
-    padding: 0 16px;
     gap: 6px;
   }
   .search kbd {
@@ -1472,38 +1474,148 @@ header .language-toggle:hover {
   }
 }
 
-aside.compact .logo {
+/* Compact spacing applies to the whole library, independently of thumbnail size. */
+.app.compact {
+  --gutter: clamp(12px, 1.5vw, 20px);
+}
+.compact header {
+  height: 56px;
+  gap: 8px;
+}
+.compact .search {
+  height: 34px;
+  padding-inline: 9px;
+}
+.compact header > button,
+.compact header .analysis-controls > button,
+.compact .title button {
+  padding: 6px 10px;
+  min-height: 32px;
+}
+.compact header .analysis-controls > button:nth-child(2) {
+  padding-inline: 6px;
+}
+.compact article {
+  padding-top: 12px;
+}
+.compact .title {
+  gap: 8px;
+}
+.compact h1 {
+  font-size: 21px;
+}
+.compact .tools {
+  margin-top: 5px;
+  min-height: 40px;
+  column-gap: clamp(6px, calc(3vw - 27px), 12px);
+}
+.compact .tools > button {
+  padding-block: 5px;
+}
+.compact .switch {
+  padding: 2px;
+}
+.compact .switch button {
+  padding: 4px 7px;
+}
+.compact .filter-bar {
+  padding-block: 6px;
+  row-gap: 4px;
+  column-gap: 10px;
+}
+.compact .filter-bar :is(label, .date-parts, .resolution) {
+  gap: 5px;
+}
+.compact .filter-bar select,
+.compact .resolution input {
+  padding: 4px 6px;
+}
+.compact .color-filter button {
+  padding-block: 4px;
+}
+.compact .analysis-bar,
+.compact .scan-bar {
+  padding-block: 4px;
+}
+.compact .cleanup-bar {
+  margin-top: 8px;
+  padding: 5px 10px;
+}
+.compact main > .chips {
+  margin-block: 7px;
+  gap: 6px;
+}
+.compact .people-bar {
+  margin-bottom: 4px;
+  padding-bottom: 3px;
+}
+.compact .gallery-row h3 {
+  margin-top: 4px;
+  font-size: 14px;
+}
+.compact .grid .caption {
+  padding-block: 7px;
+}
+.compact .rows .photo {
+  padding-block: 5px;
+}
+.compact .modal {
+  padding: 20px;
+}
+.compact .modal h2 {
+  margin-bottom: 12px;
+}
+.compact .modal label:not(.preferences label) {
+  margin-block: 9px;
+}
+.compact .preferences label {
+  padding-block: 8px;
+}
+.compact .modal :is(select, input:not([type="range"], [type="checkbox"])) {
+  padding-block: 6px;
+}
+.compact .meta {
+  padding: 16px;
+}
+.compact .meta h3 {
+  margin-block: 10px;
+}
+.compact .meta p {
+  margin-block: 9px;
+}
+
+.compact aside .logo {
   height: 56px;
 }
-aside.compact h4 {
+.compact aside h4 {
   margin: 6px 9px 5px;
 }
-aside.compact section > button,
-aside.compact .folder > button:first-child,
-aside.compact .settings-link {
+.compact aside section > button,
+.compact aside .folder > button:first-child,
+.compact aside .settings-link {
   padding: 6px 9px;
   margin-bottom: 1px;
   gap: 8px;
   min-height: 30px;
 }
-aside.compact .folders {
+.compact aside .folders {
   min-height: 90px;
   margin-top: 7px;
 }
-aside.compact .drag-tip {
+.compact aside .drag-tip {
   margin: 0 9px 2px;
 }
-aside.compact .folder button + button {
+.compact aside .folder button + button {
   top: 1px;
   padding: 5px;
 }
-aside.compact .settings-link {
+.compact aside .settings-link {
   margin-block: 3px;
 }
-aside.compact footer {
+.compact aside footer {
   padding-block: 9px;
 }
-aside.compact footer small {
+.compact aside footer small {
   margin-top: 1px;
 }
 
@@ -1513,7 +1625,7 @@ aside.compact footer small {
   align-items: center;
   gap: 8px;
   overflow-x: auto;
-  margin: 0 32px 10px;
+  margin: 0 var(--gutter) 10px;
   padding: 2px 0 6px;
   font-size: 13px;
   color: var(--muted);

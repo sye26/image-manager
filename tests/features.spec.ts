@@ -834,7 +834,7 @@ test("theme follows system, persists, and storage actions require review", async
   await expect(page.getByLabel("监听文件夹变化")).not.toBeChecked();
 });
 
-test("compact sidebar fits short windows and saves the spacing preference", async ({
+test("compact interface fits short windows and saves the layout preference", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1040, height: 620 });
@@ -854,10 +854,10 @@ test("compact sidebar fits short windows and saves the spacing preference", asyn
     await page.screenshot({ path: "test-results/compact-" + lang + ".png" });
   }
   await side.locator(".settings-link").click();
-  const spacing = page.getByLabel("Sidebar spacing");
+  const spacing = page.getByLabel("Interface layout");
   await expect(spacing).toHaveValue("compact");
   await spacing.selectOption("standard");
-  await expect(side).not.toHaveClass("compact");
+  await expect(page.locator(".app")).not.toHaveClass(/compact/);
   await page.reload();
   await side.locator(".settings-link").click();
   await expect(spacing).toHaveValue("standard");
@@ -865,7 +865,7 @@ test("compact sidebar fits short windows and saves the spacing preference", asyn
   await page.evaluate(() => localStorage.setItem("folder-count", "40"));
   await page.reload();
   await expect(side.locator(".folder")).toHaveCount(40);
-  await expect(side).toHaveClass("compact");
+  await expect(page.locator(".app")).toHaveClass(/compact/);
   await expect.poll(() => side.evaluate(fits)).toBe(true);
   await side.locator(".folder").last().scrollIntoViewIfNeeded();
   await expect(side.locator(".settings-link")).toBeInViewport();
@@ -933,4 +933,56 @@ test("update only older analyses without repeating completed or new photos", asy
   expect(saved.hash0.faces).toEqual([]);
   expect(saved.hash1.labels).toEqual(["文档"]);
   expect(Object.keys(saved)).toHaveLength(2);
+});
+
+test("legacy standard layout switches the full library live and keeps filters", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1360, height: 860 });
+  await page.evaluate(() =>
+    localStorage.setItem("sidebar-density", "standard"),
+  );
+  await page.reload();
+  await page.getByLabel("年份").selectOption("2025");
+  await expect(page.locator(".photo")).toHaveCount(3);
+  const measure = () =>
+    page.evaluate(() => {
+      const height = (selector: string) =>
+        document.querySelector(selector)!.getBoundingClientRect().height;
+      return {
+        header: height("main header"),
+        title: height(".title"),
+        tools: height(".tools"),
+        filters: height(".filter-bar"),
+        gallery: height(".content"),
+        thumbnail: height(".thumbnail"),
+        gap: getComputedStyle(document.querySelector(".gallery-row")!).gap,
+      };
+    });
+  const standard = await measure();
+  await page.locator(".settings-link").click();
+  const choice = page.getByLabel("界面布局");
+  await expect(choice).toHaveValue("standard");
+  await choice.selectOption("compact");
+  await page.keyboard.press("Escape");
+  await expect(page.getByLabel("年份")).toHaveValue("2025");
+  await expect(page.locator(".photo")).toHaveCount(3);
+  for (const key of ["header", "title", "tools", "filters"] as const)
+    await expect
+      .poll(async () => (await measure())[key], { message: key })
+      .toBeLessThan(standard[key]);
+  const compact = await measure();
+  expect(compact.gallery).toBeGreaterThan(standard.gallery + 50);
+  expect(compact.thumbnail).toBe(standard.thumbnail);
+  expect(parseFloat(compact.gap)).toBeLessThan(parseFloat(standard.gap));
+  await page.getByTitle("列表视图").click();
+  await page.locator(".settings-link").click();
+  await choice.selectOption("standard");
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".rows .photo")).toHaveCount(3);
+  await expect
+    .poll(async () => (await measure()).gallery)
+    .toBe(standard.gallery);
+  await page.reload();
+  await expect(page.locator(".app")).not.toHaveClass(/compact/);
 });

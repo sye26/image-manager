@@ -9,7 +9,7 @@
 - Add offline scene labels, local face grouping and layout-based screenshot, chat, document and receipt labels. 新增离线场景标签、人物分组及截图、聊天、文档和票据版面分类。
 
 - Build a bilingual Windows installer and portable ZIP with SHA-256 checksums and license notices. 新增中英文 Windows 安装程序、免安装 ZIP、SHA-256 校验清单及随附许可。
-- Default to compact sidebar spacing and offer standard spacing in Settings. 侧栏默认使用紧凑间距，可在设置中切换为标准间距。
+- Apply compact or standard spacing to the entire library in Settings → Interface layout. 「设置中心 → 界面布局」统一控制侧栏、工具栏、筛选区和图片列表的间距。
 - Save only changed index entries on rescan and skip redundant background progress events. 复扫仅写入变更的索引，后台刷新跳过多余的进度通知。
 - Update bundled SQLite to 3.55.0 to address [RUSTSEC-2026-0459](https://rustsec.org/advisories/RUSTSEC-2026-0459.html). 升级内置 SQLite 至 3.55.0，修复安全审计报告的问题。
 

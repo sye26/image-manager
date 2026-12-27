@@ -1,4 +1,10 @@
-import { Languages, PanelLeft, LayoutGrid, Images, Layers } from "lucide-react";
+import {
+  Languages,
+  PanelsTopLeft,
+  LayoutGrid,
+  Images,
+  Layers,
+} from "lucide-react";
 import {
   useLanguagePreference,
   setLanguage,
@@ -82,8 +88,8 @@ export function SettingsPanel({
         </select>
       </label>
       <label>
-        <PanelLeft />
-        {tr("侧栏间距")}
+        <PanelsTopLeft />
+        {tr("界面布局")}
         <select
           value={compact ? "compact" : "standard"}
           onChange={(e) => setCompact(e.target.value === "compact")}

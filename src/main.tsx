@@ -442,7 +442,9 @@ function App({ initialData }: { initialData: Marks }) {
     if (n) say(tr("跳过") + " " + photoCount(n, "张图片"));
   }
   const [compact, setCompact] = useState(
-    () => localStorage.getItem("sidebar-density") !== "standard",
+    () =>
+      (localStorage.getItem("interface-density") ??
+        localStorage.getItem("sidebar-density")) !== "standard",
   );
   const visible = useMemo(
     () => photos.filter((p) => !marks[id(p)]?.hidden),
@@ -903,7 +905,7 @@ function App({ initialData }: { initialData: Marks }) {
   const empty = !roots.length;
   return (
     <div
-      className="app"
+      className={compact ? "app compact" : "app"}
       onDragOver={(e) => {
         e.preventDefault();
         if (!desktop && e.dataTransfer.types.includes("Files")) drag(true);
@@ -928,7 +930,7 @@ function App({ initialData }: { initialData: Marks }) {
           e.target.value = "";
         }}
       />
-      <aside className={compact ? "compact" : undefined}>
+      <aside>
         <div className="logo">
           <img src="/logo.svg" alt="" />
           <div>
@@ -1515,6 +1517,7 @@ function App({ initialData }: { initialData: Marks }) {
             </div>
           ) : (
             <VirtualGallery
+              compact={compact}
               list={list}
               size={size}
               area={area}
@@ -1871,7 +1874,7 @@ function App({ initialData }: { initialData: Marks }) {
                 setCompact={(enabled) => {
                   setCompact(enabled);
                   localStorage.setItem(
-                    "sidebar-density",
+                    "interface-density",
                     enabled ? "compact" : "standard",
                   );
                 }}

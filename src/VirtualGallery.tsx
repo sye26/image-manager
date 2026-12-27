@@ -11,6 +11,7 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import type { Photo } from "./library";
 
 export function VirtualGallery({
+  compact,
   area,
   photos,
   list,
@@ -18,6 +19,7 @@ export function VirtualGallery({
   heading,
   render,
 }: {
+  compact: boolean;
   area: RefObject<HTMLElement | null>;
   photos: Photo[];
   list: boolean;
@@ -35,9 +37,10 @@ export function VirtualGallery({
     observer.observe(node);
     return () => observer.disconnect();
   }, []);
+  const gap = compact ? 10 : 16;
   const columns = list
     ? 1
-    : Math.max(1, Math.floor((width + 16) / (size + 16)));
+    : Math.max(1, Math.floor((width + gap) / (size + gap)));
   const rows = useMemo(() => {
     const rows: { heading: string; items: Photo[] }[] = [];
     let last = "";
@@ -59,14 +62,24 @@ export function VirtualGallery({
   const virtual = useVirtualizer({
     count: rows.length,
     getScrollElement: () => area.current,
-    estimateSize: (i) => h + (list ? 32 : 76) + (rows[i].heading ? 55 : 0),
+    estimateSize: (i) =>
+      h +
+      (list ? 16 : 60) +
+      gap -
+      (compact ? 6 : 0) +
+      (rows[i].heading ? (compact ? 33 : 44) : 0),
     getItemKey,
     overscan: 3,
   });
-  const layout = useRef({ columns, size, list });
+  const layout = useRef({ columns, size, list, compact });
   useLayoutEffect(() => {
     const prev = layout.current;
-    if (prev.columns !== columns || prev.size !== size || prev.list !== list) {
+    if (
+      prev.columns !== columns ||
+      prev.size !== size ||
+      prev.list !== list ||
+      prev.compact !== compact
+    ) {
       const anchor = virtual.range?.startIndex ?? 0;
       virtual.measure();
       if (area.current?.scrollTop)
@@ -77,9 +90,9 @@ export function VirtualGallery({
           ),
           { align: "start" },
         );
-      layout.current = { columns, size, list };
+      layout.current = { columns, size, list, compact };
     }
-  }, [columns, list, size]);
+  }, [columns, list, size, compact]);
   return (
     <div
       className={"virtual-gallery " + (list ? "rows" : "grid")}
@@ -99,6 +112,8 @@ export function VirtualGallery({
             data-index={row.index}
             className="gallery-row"
             style={{
+              gap,
+              paddingBottom: gap,
               transform: "translateY(" + row.start + "px)",
               gridTemplateColumns: "repeat(" + columns + ",minmax(0,1fr))",
               ...{
