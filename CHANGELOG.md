@@ -4,6 +4,8 @@
 
 ## Unreleased / 尚未发布
 
+- Show the dominant color and filter by multiple colors without running AI analysis. 扫描时识别主色调，支持多选筛选和查看代表色值。
+
 - Add offline scene labels, local face grouping and layout-based screenshot, chat, document and receipt labels. 新增离线场景标签、人物分组及截图、聊天、文档和票据版面分类。
 
 - Build a bilingual Windows installer and portable ZIP with SHA-256 checksums and license notices. 新增中英文 Windows 安装程序、免安装 ZIP、SHA-256 校验清单及随附许可。

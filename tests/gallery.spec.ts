@@ -144,3 +144,78 @@ test("groups a resized JPEG with its original and rejects unrelated content", as
   ).toHaveCount(0);
   await page.screenshot({ path: "test-results/similar.png" });
 });
+
+test("dominant colors combine by union and respect other filters before AI analysis", async ({
+  page,
+}) => {
+  await page.goto("http://127.0.0.1:1421");
+  await page
+    .locator("input[type=file]")
+    .evaluate(async (input: HTMLInputElement) => {
+      const data = new DataTransfer();
+      for (const [i, color] of [
+        "#ffffff",
+        "#ff0000",
+        "#008000",
+        "",
+      ].entries()) {
+        const c = document.createElement("canvas");
+        c.width = 160;
+        c.height = 120;
+        const ctx = c.getContext("2d")!;
+        if (color) {
+          ctx.fillStyle = color;
+          ctx.fillRect(0, 0, i === 2 ? 32 : 160, 120);
+          if (i === 1) {
+            ctx.fillStyle = "#00ff00";
+            ctx.fillRect(0, 0, 45, 120);
+          }
+        }
+        const blob = await new Promise<Blob>((resolve) =>
+          c.toBlob((b) => resolve(b!)),
+        );
+        const f = new File([blob], i + ".png", {
+          type: "image/png",
+          lastModified: new Date(2023 + i, 5, 1).getTime(),
+        });
+        Object.defineProperty(f, "webkitRelativePath", {
+          value: "colors/" + f.name,
+        });
+        data.items.add(f);
+      }
+      input.files = data.files;
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+  const cards = page.locator(".photo");
+  await expect(cards).toHaveCount(4);
+  await expect(page.locator(".caption .color-dot")).toHaveCount(4);
+  const filter = page.getByRole("group", { name: "主色调" });
+  await filter.getByRole("button", { name: "白色" }).click();
+  await expect(page.locator(".caption span")).toHaveText("0.png");
+  await filter.getByRole("button", { name: "白色" }).click();
+  await filter.getByRole("button", { name: "绿色" }).click();
+  await filter.getByRole("button", { name: "红色" }).click();
+  await expect(cards).toHaveCount(2);
+  await expect(page.locator(".caption span")).toHaveText(["2.png", "1.png"]);
+  await page.screenshot({ path: "test-results/color-zh.png" });
+  await cards.last().locator("img").click();
+  await expect(page.locator(".detail-color")).toContainText("#FF0000");
+  await page.keyboard.press("Escape");
+  await page.getByLabel("年份").selectOption("2025");
+  await expect(cards).toHaveCount(1);
+  await page.locator(".language-toggle").click();
+  await expect(
+    page.getByRole("button", { name: "Green", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "All colors" }).click();
+  await expect(cards).toHaveCount(1);
+  await page.getByRole("button", { name: "Transparent" }).click();
+  await expect(cards).toHaveCount(0);
+  await page.locator(".reset-filters").click();
+  await expect(cards).toHaveCount(4);
+  await page.setViewportSize({ width: 1000, height: 660 });
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.getByRole("button", { name: "Transparent" }).click();
+  await expect(page.locator(".caption span")).toHaveText("3.png");
+  await page.screenshot({ path: "test-results/color-en.png" });
+});

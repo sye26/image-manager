@@ -768,7 +768,12 @@ function App({ initialData }: { initialData: Marks }) {
       D(next);
     }
   }
-  const filtersApplied = !!(criteria.date || criteria.size || criteria.status);
+  const filtersApplied = !!(
+    criteria.date ||
+    criteria.size ||
+    criteria.status ||
+    criteria.colors.length
+  );
   const entireAIView =
     view === tabs[3] &&
     (!groupFaces || !people.images.size) &&
@@ -1590,6 +1595,19 @@ function App({ initialData }: { initialData: Marks }) {
                       <div className="caption">
                         <span title={p.path}>{p.name}</span>
                         <small>
+                          {p.dominant && (
+                            <i
+                              className="color-dot"
+                              role="img"
+                              title={tr(p.dominant.name) + " " + p.dominant.hex}
+                              aria-label={
+                                tr("主色调") + " " + tr(p.dominant.name)
+                              }
+                              style={{
+                                background: p.dominant.hex || undefined,
+                              }}
+                            />
+                          )}
                           {p.width} × {p.height} · {bytes(p.size)}
                           {list && " · " + day(p)}
                         </small>
@@ -1762,6 +1780,16 @@ function App({ initialData }: { initialData: Marks }) {
                   .filter(Boolean)
                   .join(" / ") || tr("无相机信息")}
               </p>
+              {detail.dominant && (
+                <p className="detail-color">
+                  {tr("主色调")}{" "}
+                  <i
+                    className="color-dot"
+                    style={{ background: detail.dominant.hex || undefined }}
+                  />
+                  {tr(detail.dominant.name)} <code>{detail.dominant.hex}</code>
+                </p>
+              )}
               <h3>{tr("本地分析")}</h3>
               {saved[detail.hash]?.error && (
                 <p className="analysis-error">

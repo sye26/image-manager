@@ -1,3 +1,4 @@
+import { browserColor, type Dominant } from "./colors";
 import { tr } from "./i18n";
 import { convertFileSrc, invoke, isTauri } from "@tauri-apps/api/core";
 
@@ -16,6 +17,7 @@ export type Photo = {
   lens: string;
   exposure: string;
   thumb: string;
+  dominant?: Dominant | null;
 };
 export type Mark = {
   favorite?: boolean;
@@ -199,5 +201,6 @@ export async function browserPhoto(f: File): Promise<Photo> {
     lens: info?.LensModel || "",
     exposure: "",
     thumb,
+    dominant: browserColor(img),
   };
 }

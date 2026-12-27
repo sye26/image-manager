@@ -1,4 +1,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+mod colors;
 mod native;
 mod storage;
 use base64::{engine::general_purpose::STANDARD, Engine};
@@ -49,6 +50,8 @@ struct Photo {
     lens: String,
     exposure: String,
     thumb: String,
+    #[serde(default)]
+    dominant: Option<colors::Dominant>,
 }
 fn path(app: &AppHandle) -> PathBuf {
     app.path().app_local_data_dir().unwrap()
@@ -132,6 +135,9 @@ fn inspect(p: &Path, root: &Path, cache: &Path, old: Option<&Photo>) -> Option<P
     {
         let mut photo = prev.clone();
         photo.root = string(root);
+        if photo.dominant.is_none() {
+            photo.dominant = colors::backfill(p, Path::new(&photo.thumb));
+        }
         return Some(photo);
     }
     let mut file = File::open(p).ok()?;
@@ -152,7 +158,7 @@ fn inspect(p: &Path, root: &Path, cache: &Path, old: Option<&Photo>) -> Option<P
     if orientation.to_exif() >= 5 {
         std::mem::swap(&mut width, &mut height)
     }
-    if !thumb.is_file() {
+    let dominant = if !thumb.is_file() {
         let mut im = image::DynamicImage::from_decoder(decoder).ok()?;
         im.apply_orientation(orientation);
         let mut bytes = Vec::new();
@@ -160,7 +166,10 @@ fn inspect(p: &Path, root: &Path, cache: &Path, old: Option<&Photo>) -> Option<P
             .encode_image(&im.thumbnail(480, 480).to_rgb8())
             .ok()?;
         fs::write(&thumb, bytes).ok()?;
-    }
+        Some(colors::sample(&im))
+    } else {
+        colors::backfill(p, &thumb)
+    };
     let info = exif::Reader::new()
         .read_from_container(&mut BufReader::new(File::open(p).ok()?))
         .ok();
@@ -198,6 +207,7 @@ fn inspect(p: &Path, root: &Path, cache: &Path, old: Option<&Photo>) -> Option<P
         .trim()
         .into(),
         thumb: string(&thumb),
+        dominant,
     })
 }
 type ScanResult = (Vec<Photo>, usize, Vec<(String, String)>);
@@ -615,6 +625,15 @@ mod tests {
         let a = inspect(&file, root, cache, None).unwrap();
         let b = inspect(&root.join("copy.png"), root, cache, None).unwrap();
         assert_eq!(a.hash, b.hash);
+        let mut legacy = serde_json::to_value(&a).unwrap();
+        legacy.as_object_mut().unwrap().remove("dominant");
+        let old: Photo = serde_json::from_value(legacy).unwrap();
+        assert!(old.dominant.is_none());
+        assert!(a.dominant.is_some());
+        assert_eq!(
+            inspect(&file, root, cache, Some(&old)).unwrap().dominant,
+            a.dominant
+        );
         assert!(unchanged(&file, &a.hash));
         assert!(!unchanged(&file, "changed"));
         assert!(!unchanged(root, &a.hash));

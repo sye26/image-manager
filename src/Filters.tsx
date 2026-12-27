@@ -1,5 +1,13 @@
 import { tr, language } from "./i18n";
-import { CalendarDays, Scaling, RotateCcw, Sparkles } from "lucide-react";
+import { palette, type ColorName } from "./colors";
+import {
+  Check,
+  Palette,
+  CalendarDays,
+  Scaling,
+  RotateCcw,
+  Sparkles,
+} from "lucide-react";
 import { day, type Photo } from "./library";
 
 export const defaults = {
@@ -10,6 +18,7 @@ export const defaults = {
   maxEdge: "",
   date: "",
   status: "",
+  colors: [] as ColorName[],
 };
 type Filters = typeof defaults;
 const ranges = [
@@ -18,6 +27,8 @@ const ranges = [
   { name: "大图", min: 2048, max: Infinity, text: "长边 ≥ 2048 px" },
 ];
 export function matches(p: Photo, f: Filters) {
+  if (f.colors.length && (!p.dominant || !f.colors.includes(p.dominant.name)))
+    return false;
   if (f.date && !day(p).startsWith(f.date)) return false;
   if (!f.size) return true;
   if (f.size === "自定义")
@@ -195,10 +206,59 @@ export function FilterBar({
           ))}
         </select>
       </div>
-      <button onClick={reset}>
-        <RotateCcw />
-        {tr("重置筛选")}
-      </button>
+      <div className="color-filter" role="group" aria-label={tr("主色调")}>
+        <Palette aria-hidden="true" />
+        {tr("主色调")}
+        <button
+          className="any-color"
+          aria-pressed={!value.colors.length}
+          onClick={() => onChange({ ...value, colors: [] })}
+        >
+          {tr("全部颜色")}
+        </button>
+        {(Object.keys(palette) as ColorName[]).map((name) => {
+          const selected = value.colors.includes(name);
+          return (
+            <button
+              key={name}
+              className={
+                "color-option" +
+                (["白色", "黄色", "透明"].includes(name) ? " light" : "")
+              }
+              aria-pressed={selected}
+              title={tr(name)}
+              aria-label={tr(name)}
+              onClick={() =>
+                onChange({
+                  ...value,
+                  colors: selected
+                    ? value.colors.filter((v) => v !== name)
+                    : [...value.colors, name],
+                })
+              }
+            >
+              <i
+                className="color-dot"
+                style={{ background: palette[name] || undefined }}
+              >
+                {selected && <Check />}
+              </i>
+            </button>
+          );
+        })}
+        {!!value.colors.length && (
+          <small
+            className="color-summary"
+            title={value.colors.map(tr).join(" · ")}
+          >
+            {value.colors.map(tr).join(" · ")}
+          </small>
+        )}
+        <button className="reset-filters" onClick={reset}>
+          <RotateCcw />
+          {tr("重置筛选")}
+        </button>
+      </div>
     </div>
   );
 }

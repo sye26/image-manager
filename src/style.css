@@ -1555,3 +1555,90 @@ aside.compact footer small {
 main > .chips .people-toggle {
   border: 1px solid var(--teal);
 }
+
+.color-filter {
+  flex: 1 0 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px;
+}
+.color-filter > svg {
+  margin-right: 5px;
+}
+.color-filter .any-color {
+  margin: 0 6px;
+  padding: 5px 9px;
+  color: var(--muted);
+}
+.color-filter .any-color[aria-pressed="true"] {
+  background: var(--focus);
+  color: var(--teal);
+}
+.color-filter .color-option {
+  margin: 0;
+  padding: 3px;
+  border-radius: 50%;
+}
+.color-dot {
+  display: inline-flex;
+  flex: none;
+  border-radius: 50%;
+  width: 12px;
+  height: 12px;
+  vertical-align: -1px;
+  box-shadow: inset 0 0 0 1px #737c8b55;
+  background: repeating-conic-gradient(#bec4cb 0 25%, white 0 50%) 0 0 / 8px 8px;
+  align-items: center;
+  justify-content: center;
+}
+.color-option .color-dot {
+  width: 21px;
+  height: 21px;
+}
+.color-option[aria-pressed="true"] .color-dot {
+  outline: 2px solid var(--teal);
+  outline-offset: 1px;
+}
+.color-option .color-dot svg {
+  color: white;
+  stroke-width: 3;
+  filter: drop-shadow(0 0 1.5px #000);
+}
+.color-option.light svg {
+  color: #172533;
+  filter: none;
+}
+.color-summary {
+  min-width: 0;
+  flex: 1 1 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-left: 8px;
+  color: var(--muted);
+  font-size: 12px;
+}
+@media (max-width: 1080px) {
+  .color-filter {
+    column-gap: 1px;
+  }
+  .color-filter .reset-filters {
+    padding-inline: 5px;
+  }
+}
+.caption .color-dot {
+  margin-right: 5px;
+}
+.detail-color {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.detail-color .color-dot {
+  width: 18px;
+  height: 18px;
+}
+.detail-color code {
+  color: var(--muted);
+}

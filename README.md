@@ -35,6 +35,12 @@ The sidebar defaults to **Compact**. Choose **Settings → Sidebar spacing → S
 - Folder monitoring is on by default. If an external change is missed, refresh the library. When a file moves between scans, its marks follow only if the old and new paths can be matched unambiguously by content.
 - The desktop app imports the previous JSON index, folders, analysis and local marks into SQLite. Back up the data directory before upgrading. In **Settings**, expand the cache and backup section to review usage, clear individual categories or export a private JSON backup. Restore previews conflicts and keeps local values. **Back up original photos separately.**
 
+## Filter by dominant color
+
+In **More filters → Dominant color**, select one or more swatches. Red and green show photos with either dominant color. Date, size and AI status still apply. Choose **All colors** to clear only this filter. The dot by each photo shows its representative color. Open the viewer for the color name and hex value.
+
+Scanning samples visible pixels, weights them by opacity and picks the largest color family. Fully transparent samples have a separate filter. Existing photos get colors on the next scan, independently of AI analysis.
+
 ## Scenes, people and documents
 
 Run **AI analysis**, then open **AI categories**. Use the arrow next to AI analysis → **Update older results** to upgrade previously analyzed photos in the current scope. Normal analysis still skips completed photos. Use **Force reanalysis** to refresh all results in scope.
