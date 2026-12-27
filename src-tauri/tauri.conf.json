@@ -1,6 +1,6 @@
 {
   "productName": "ImageManager",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "identifier": "local.sheet9.imagemanager",
   "build": {
     "beforeDevCommand": "pnpm dev",

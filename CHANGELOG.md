@@ -4,7 +4,12 @@
 
 ## Unreleased / 尚未发布
 
+## 0.2.1
+
 - Check for stable updates in Settings and install verified Windows updates with a restart. 设置中心支持检查正式版更新，验证签名后安装并重启。
+
+- Optionally check on startup. Portable users can open the release page for the ZIP. 可选启动时检查更新，免安装版可打开发布页下载 ZIP。
+- **Upgrading from v0.2.0** — Install this release manually once to enable future in-app updates. 从 v0.2.0 升级时，请先手动安装本版，后续即可在应用内更新。
 
 ## 0.2.0
 

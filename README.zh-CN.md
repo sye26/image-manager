@@ -5,7 +5,7 @@
 <h1 align="center">ImageManager</h1>
 
 <p align="center">
-  <img src="docs/project-info.svg" alt="v0.2.0 · Windows x64 · Tauri 2 · React 19 · Apache-2.0">
+  <img src="docs/project-info.svg" alt="v0.2.1 · Windows x64 · Tauri 2 · React 19 · Apache-2.0">
 </p>
 
 <p align="center">
@@ -23,6 +23,8 @@
 **Windows 本地图片管理工具。** 把多个文件夹加入同一图库，按拍摄时间、尺寸和标签筛选，并排比较相似图片，决定保留哪一张。添加目录时原图保留在原位置，人脸检测、二维码解码和色调分析均在本机完成。
 
 ![图库按日期分组展示图片，支持筛选和查看 AI 标签](docs/screenshots/gallery-zh-CN.png)
+
+在「设置中心 → 检查更新」查询正式版更新。安装版可自动验签、安装并重启。v0.2.0 用户请先手动升级一次。
 
 ## 功能一览
 
