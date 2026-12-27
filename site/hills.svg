@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 850" preserveAspectRatio="none">
+<defs><linearGradient id="fade" x2="0" y2="1"><stop offset=".6" stop-color="white" stop-opacity="0"/><stop offset="1" stop-color="white"/></linearGradient></defs>
+<circle cx="1326" cy="240" r="66" fill="#f7e7a3"/>
+<path fill="#d2efdd" d="M0 236L114 294 228 252 376 375 520 410 837 556 1080 385 1230 330 1388 211 1600 311V850H0Z"/>
+<path fill="#b3e2cd" d="M0 142L179 291 288 323 489 476 750 620 1120 409 1297 344 1388 274 1542 195 1600 234V850H0Z"/>
+<path fill="#80c9b3" d="M0 307L117 330 283 413 461 440 755 658 1192 450 1403 377 1600 266V850H0Z"/>
+<path fill="#4aae98" d="M0 379L162 453 345 485 710 719 1126 560 1438 466 1600 400V850H0Z"/>
+<path fill="url(#fade)" d="M0 0H1600V850H0Z"/>
+</svg>

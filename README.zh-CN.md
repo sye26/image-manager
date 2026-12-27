@@ -18,7 +18,7 @@
   <a href="https://github.com/sye26/image-manager/actions/workflows/windows.yml"><img src="https://github.com/sye26/image-manager/actions/workflows/windows.yml/badge.svg?branch=main" alt="Windows 构建状态"></a>
 </p>
 
-[English](README.md) · [快速开始](#快速开始) · [隐私说明](PRIVACY.md#简体中文) · [更新日志](CHANGELOG.md) · [路线图](ROADMAP.md) · [开发与贡献](CONTRIBUTING.md)
+[项目官网](https://sye26.github.io/image-manager/zh-CN.html) · [English](README.md) · [快速开始](#快速开始) · [隐私说明](PRIVACY.md#简体中文) · [更新日志](CHANGELOG.md) · [路线图](ROADMAP.md) · [开发与贡献](CONTRIBUTING.md)
 
 **Windows 本地图片管理工具。** 把多个文件夹加入同一图库，按拍摄时间、尺寸和标签筛选，并排比较相似图片，决定保留哪一张。添加目录时原图保留在原位置，人脸检测、二维码解码和色调分析均在本机完成。
 

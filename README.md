@@ -18,7 +18,7 @@
   <a href="https://github.com/sye26/image-manager/actions/workflows/windows.yml"><img src="https://github.com/sye26/image-manager/actions/workflows/windows.yml/badge.svg?branch=main" alt="Windows checks"></a>
 </p>
 
-[简体中文](README.zh-CN.md) · [Run from source](#run-from-source) · [Privacy](PRIVACY.md#english) · [Changelog](CHANGELOG.md) · [Roadmap](ROADMAP.md) · [Contributing](CONTRIBUTING.md)
+[Website](https://sye26.github.io/image-manager/) · [简体中文](README.zh-CN.md) · [Run from source](#run-from-source) · [Privacy](PRIVACY.md#english) · [Changelog](CHANGELOG.md) · [Roadmap](ROADMAP.md) · [Contributing](CONTRIBUTING.md)
 
 **A local photo library for Windows.** Browse several folders together, find related photos and compare copies before deciding what to keep. ImageManager leaves originals in place when you add folders. Face detection, QR decoding and color analysis run on your device.
 
