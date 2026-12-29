@@ -13,6 +13,14 @@ export function useSelection(
     | undefined
   >(undefined);
   const blockClick = useRef(false);
+  function toggle(p: Photo) {
+    anchor.current = p.path;
+    select(
+      selected.includes(p.path)
+        ? selected.filter((path) => path !== p.path)
+        : [...selected, p.path],
+    );
+  }
   function choose(p: Photo, e: React.MouseEvent) {
     const a = results.findIndex((v) => v.path === anchor.current);
     if (e.shiftKey && a >= 0) {
@@ -24,12 +32,7 @@ export function useSelection(
         e.ctrlKey || e.metaKey ? [...new Set([...selected, ...range])] : range,
       );
     } else {
-      anchor.current = p.path;
-      select(
-        selected.includes(p.path)
-          ? selected.filter((x) => x !== p.path)
-          : [...selected, p.path],
-      );
+      toggle(p);
     }
   }
   const events = {
@@ -108,5 +111,5 @@ export function useSelection(
       }
     },
   };
-  return { events, choose, box, anchor };
+  return { events, choose, toggle, box, anchor };
 }

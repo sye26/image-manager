@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 export type Removal = {
   title: string;
   description: string;
+  warning?: string;
   paths: string[];
   action: string;
   confirm: () => void;
@@ -30,7 +31,16 @@ export function ConfirmRemoval({
       onCancel={cancel}
       onKeyDown={(e) => e.stopPropagation()}
     >
-      <h2 id="removal-title">{final ? tr("再次确认") : request.title}</h2>
+      <h2 id="removal-title">
+        {final
+          ? tr(request.warning ? "确认整组删除？" : "再次确认")
+          : request.title}
+      </h2>
+      {request.warning && (
+        <p className="whole-warning" role="alert">
+          {request.warning}
+        </p>
+      )}
       <p>{request.description}</p>
       <div className="delete-list">
         {request.paths.map((path) => (

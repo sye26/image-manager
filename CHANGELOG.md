@@ -4,6 +4,10 @@
 
 ## Unreleased / 尚未发布
 
+- Select photos in the viewer and restore gallery focus on close. 详情支持勾选图片，关闭后定位到最后查看的图片。
+- Warn before removing entire duplicate or similarity groups. 重复图与相似图支持整组删除，确认时会提示不留图片的组数。
+- Compact Settings and collapse cache details independently of backups. 设置中心缩小间距，缓存明细可单独折叠。
+
 - Group photos by day, month or year, or hide date headings in grid and list views. 网格和列表支持按年月日、年月、年或不分组展示，并记住选择。
 
 ## 0.2.1

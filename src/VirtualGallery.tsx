@@ -17,6 +17,7 @@ export function VirtualGallery({
   list,
   size,
   heading,
+  activePath,
   render,
 }: {
   compact: boolean;
@@ -24,6 +25,7 @@ export function VirtualGallery({
   photos: Photo[];
   list: boolean;
   size: number;
+  activePath?: string;
   heading: (p: Photo) => string;
   render: (p: Photo) => ReactNode;
 }) {
@@ -71,6 +73,36 @@ export function VirtualGallery({
     getItemKey,
     overscan: 3,
   });
+  // Keep the last position as a fallback when an edit removes a filtered photo.
+  const anchorPhoto = useRef<{ path: string; index: number } | null>(null);
+  useLayoutEffect(() => {
+    if (activePath) {
+      const index = photos.findIndex((p) => p.path === activePath);
+      if (index !== -1) anchorPhoto.current = { path: activePath, index };
+      return;
+    }
+    const anchor = anchorPhoto.current;
+    if (!anchor || !photos.length) return;
+    anchorPhoto.current = null;
+    const target =
+      photos.find((p) => p.path === anchor.path) ??
+      photos[Math.min(anchor.index, photos.length - 1)];
+    const restore = () => {
+      const tile = container.current?.querySelector<HTMLElement>(
+        '.photo[data-path="' + CSS.escape(target.path) + '"]',
+      );
+      if (!tile) return false;
+      tile.scrollIntoView({ block: "nearest", inline: "nearest" });
+      tile.focus({ preventScroll: true });
+      return true;
+    };
+    if (!restore()) {
+      const row = rows.findIndex((r) => r.items.includes(target));
+      virtual.scrollToIndex(row, { align: "auto" });
+      const frame = requestAnimationFrame(restore);
+      return () => cancelAnimationFrame(frame);
+    }
+  }, [activePath, photos]);
   const layout = useRef({ columns, size, list, compact });
   useLayoutEffect(() => {
     const prev = layout.current;

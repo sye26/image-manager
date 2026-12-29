@@ -15,6 +15,8 @@ type Pose = { z: number; x: number; y: number };
 const reset: Pose = { z: 1, x: 0, y: 0 };
 export function Viewer({
   photo,
+  selected,
+  toggle,
   index,
   count,
   move,
@@ -22,6 +24,8 @@ export function Viewer({
   disabled,
 }: {
   photo: Photo;
+  selected: boolean;
+  toggle: () => void;
   index: number;
   count: number;
   move: (n: number) => void;
@@ -149,6 +153,10 @@ export function Viewer({
       <span aria-live="polite">
         {index + 1} / {count}
       </span>
+      <label className="viewer-select">
+        <input type="checkbox" checked={selected} onChange={toggle} />
+        {tr("选择图片")}
+      </label>
       <div className="zoom-tools">
         <button title={tr("缩小")} onClick={() => zoom(pose.z / 1.25)}>
           <ZoomOut />

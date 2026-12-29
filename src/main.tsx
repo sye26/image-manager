@@ -309,7 +309,7 @@ function App({ initialData }: { initialData: Marks }) {
       if (e.key === "Escape" && !document.fullscreenElement) {
         D(undefined);
         B("");
-        select([]);
+        if (!detail) select([]);
       }
       if (e.ctrlKey && e.key === "k") {
         e.preventDefault();
@@ -317,6 +317,9 @@ function App({ initialData }: { initialData: Marks }) {
       }
     };
     window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [detail]);
+  useEffect(() => {
     let disposed = false;
     const cleanup: UnlistenFn[] = [];
     async function start() {
@@ -349,7 +352,6 @@ function App({ initialData }: { initialData: Marks }) {
     return () => {
       disposed = true;
       cleanup.forEach((fn) => fn());
-      window.removeEventListener("keydown", key);
     };
   }, []);
   useEffect(() => {
@@ -397,10 +399,9 @@ function App({ initialData }: { initialData: Marks }) {
       if (silent) {
         const live = new Set(all.map((p) => p.path));
         select((old) => old.filter((key) => live.has(key)));
-        return all;
       }
       if (notice) say(notice);
-      else if (paths.length)
+      else if (!silent && paths.length)
         say(
           tr("已扫描") +
             " " +
@@ -683,7 +684,9 @@ function App({ initialData }: { initialData: Marks }) {
         e.metaKey ||
         e.isComposing ||
         (e.target instanceof HTMLElement &&
-          e.target.closest("input,textarea,select,[contenteditable]"))
+          e.target.closest(
+            'input:not([type="checkbox"]),textarea,select,[contenteditable]',
+          ))
       )
         return;
       if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
@@ -695,18 +698,25 @@ function App({ initialData }: { initialData: Marks }) {
     return () => window.removeEventListener("keydown", navigate);
   }, [detail, dialog, busy, position, removal]);
   function reviewPhotos(deleting: Photo[]) {
+    const paths = new Set(deleting.map((p) => p.path));
+    const groups = new Set<Photo[]>();
     if (cleaning) {
-      const paths = new Set(deleting.map((p) => p.path));
-      if (
-        deleting.some((p) =>
-          clean.byPath.get(p.path)?.items.every((v) => paths.has(v.path)),
-        )
-      )
-        return say(tr("清理时每组至少保留一张图片，请调整选择"));
+      for (const p of deleting) {
+        const group = clean.byPath.get(p.path);
+        if (group) groups.add(group.items);
+      }
     }
+    const whole = [...groups].filter((items) =>
+      items.every((p) => paths.has(p.path)),
+    ).length;
     askRemoval({
       title: tr("删除图片"),
-      paths: deleting.map((p) => p.path),
+      warning: whole
+        ? tr(
+            "已选中 {count} 个完整分组，确认后这些组将不保留任何图片。",
+          ).replace("{count}", String(whole))
+        : undefined,
+      paths: [...paths],
       description: tr(
         desktop
           ? "将 {count} 张原图移到 Windows 回收站。如果系统提示永久删除，可取消操作以保留原图。"
@@ -742,7 +752,9 @@ function App({ initialData }: { initialData: Marks }) {
     if (!desktop) {
       remaining = photos.filter((p) => items[p.path] !== p.hash);
       setPhotos(remaining);
-      select([]);
+      select((old) =>
+        detail ? old.filter((path) => !Object.hasOwn(items, path)) : [],
+      );
       say(tr("已从预览移除，磁盘原图已保留"));
     } else {
       wait(tr("正在核对并移到回收站"));
@@ -759,6 +771,8 @@ function App({ initialData }: { initialData: Marks }) {
           tr("已完成删除操作，共") +
             " " +
             photoCount(deleting.length, "张图片"),
+        false,
+        !!detail,
       );
     }
     if (detail && remaining) {
@@ -1562,6 +1576,7 @@ function App({ initialData }: { initialData: Marks }) {
               size={size}
               area={area}
               photos={results}
+              activePath={detail?.path}
               heading={(q) =>
                 cleaning
                   ? (isSimilar ? tr("相似组") + " " : tr("重复组") + " ") +
@@ -1584,6 +1599,7 @@ function App({ initialData }: { initialData: Marks }) {
                       className={
                         "photo " + (chosen.has(p.path) ? "selected" : "")
                       }
+                      tabIndex={-1}
                       data-path={p.path}
                       onContextMenu={(e) => {
                         e.preventDefault();
@@ -1782,6 +1798,8 @@ function App({ initialData }: { initialData: Marks }) {
             <Viewer
               key={"viewer" + id(detail)}
               photo={detail}
+              selected={chosen.has(detail.path)}
+              toggle={() => choice.toggle(detail)}
               index={position}
               count={sequence.current.length}
               move={move}

@@ -619,6 +619,37 @@ form input {
   background: #132027;
   width: calc(100% - 320px);
 }
+.viewer-select {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 12px;
+  background: #071017cf;
+  color: white;
+  font-size: 14px;
+  cursor: pointer;
+  border-radius: 20px;
+}
+.viewer-select input {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  accent-color: var(--teal);
+}
+.photo:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+.removal .whole-warning {
+  border-left: 3px solid #d54a38;
+  background: #d54a3815;
+  font-weight: 600;
+  padding: 9px 12px;
+}
 .viewer img {
   width: 100%;
   height: 100%;
@@ -1317,16 +1348,42 @@ header .language-toggle:hover {
   color: var(--muted);
 }
 .settings-modal {
-  width: min(500px, 92vw);
+  width: min(540px, 92vw);
+  padding: 18px 22px;
+}
+.settings-modal.modal h2 {
+  font-size: 20px;
+  margin-bottom: 10px;
+}
+.settings-modal .preferences label {
+  padding-block: 6px;
+  font-size: 14px;
+}
+.settings-modal .preferences select {
+  padding-block: 5px;
+}
+.settings-modal .preferences p {
+  margin-top: 5px;
+  padding: 6px 9px;
+  line-height: 1.4;
+}
+.settings-modal .update-panel {
+  padding-block: 6px;
+  font-size: 14px;
+}
+.settings-modal .update-row button {
+  padding: 5px 10px;
 }
 .settings-modal .preferences input[type="checkbox"] {
+  flex: none;
   width: 18px;
   height: 18px;
   cursor: pointer;
 }
 .storage {
   border-top: 1px solid var(--line);
-  padding: 12px 0;
+  padding: 7px 0;
+  font-size: 14px;
 }
 .storage summary,
 .backup-actions,
@@ -1342,17 +1399,29 @@ header .language-toggle:hover {
   font-weight: 600;
   list-style: none;
 }
-.storage summary::after {
-  content: "+";
-  font-size: 18px;
+.storage summary svg {
+  width: 17px;
+  height: 17px;
+}
+.storage .expand-storage,
+.storage .collapse-storage,
+.cache summary svg {
   margin-left: auto;
 }
-.storage[open] summary::after {
-  content: "−";
+.storage[open] .expand-storage,
+.storage:not([open]) .collapse-storage {
+  display: none;
+}
+.cache summary {
+  padding: 6px 0 0 26px;
+  color: var(--secondary);
+}
+.cache[open] summary svg {
+  transform: rotate(180deg);
 }
 .usage {
   border-bottom: 1px solid var(--line);
-  padding: 7px 0;
+  padding: 3px 0;
 }
 .usage small {
   margin-left: auto;
@@ -1569,7 +1638,7 @@ header .language-toggle:hover {
   margin-block: 9px;
 }
 .compact .preferences label {
-  padding-block: 8px;
+  padding-block: 4px;
 }
 .compact .modal :is(select, input:not([type="range"], [type="checkbox"])) {
   padding-block: 6px;

@@ -496,6 +496,68 @@ test("qr preview, copy and re-read", async ({ page, context }) => {
   await page.locator(".photo img").first().click();
   await expect(page.locator(".qr pre")).toHaveText(value);
 });
+test("viewer toggles selections and returns focus to the last photo", async ({
+  page,
+}) => {
+  await page.locator(".photo img").first().click();
+  const check = page.getByRole("checkbox", { name: "选择图片" });
+  await check.check();
+  await page.keyboard.press("ArrowRight");
+  await expect(check).not.toBeChecked();
+  await check.check();
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".photo.selected")).toHaveCount(2);
+  await expect(page.locator('.photo[data-path="album/2.png"]')).toBeFocused();
+  await page.locator(".photo img").first().click();
+  await check.uncheck();
+  await page.locator(".meta .close").click();
+  await expect(page.locator(".photo.selected")).toHaveCount(1);
+});
+test("deleting in details keeps other selections and focuses the next photo", async ({
+  page,
+}) => {
+  await page.locator(".photo .tick").last().click();
+  await page.locator(".photo img").first().click();
+  await page.locator(".meta .danger").click();
+  await page.locator(".removal .danger").click();
+  await page.locator(".removal .danger").click();
+  await expect(page.locator(".meta strong")).toHaveText("2.png");
+  await page.keyboard.press("Escape");
+  await expect(page.locator('.photo[data-path="album/2.png"]')).toBeFocused();
+  await expect(page.locator(".photo.selected")).toHaveAttribute(
+    "data-path",
+    "album/0.png",
+  );
+});
+test("viewer retains position in a long virtual list", async ({ page }) => {
+  await page.evaluate(() => localStorage.setItem("many", "yes"));
+  await page.reload();
+  await page.getByTitle("列表视图").click();
+  const area = page.locator(".content");
+  await area.evaluate((el) => (el.scrollTop = el.scrollHeight));
+  await page.locator('img[alt="photo3999.png"]').click();
+  await area.evaluate((el) => (el.scrollTop = 0));
+  await expect(area.locator('img[alt="photo3999.png"]')).toHaveCount(0);
+  await page.getByRole("button", { name: "上一张" }).click();
+  await page.locator(".meta .close").click();
+  const tile = page.locator('.photo[data-path="album/photo3998.png"]');
+  await expect(tile).toBeInViewport();
+  await expect(tile).toBeFocused();
+});
+test("duplicate cleanup allows whole groups only after review", async ({
+  page,
+}) => {
+  await page.evaluate(() => localStorage.setItem("duplicates", "yes"));
+  await page.reload();
+  await page.getByText("重复图片").click();
+  await page.getByTitle("全选").click();
+  await page.getByText("删除", { exact: true }).click();
+  await expect(page.locator(".whole-warning")).toContainText("1 个完整分组");
+  await page.locator(".removal .danger").click();
+  await expect(page.locator(".removal h2")).toHaveText("确认整组删除？");
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".photo")).toHaveCount(4);
+});
 test("cancel, single and batch recycle with simulated native calls", async ({
   page,
 }) => {
@@ -650,7 +712,15 @@ test("similarity grouping, side by side comparison, keep rules and deletion safe
   );
   await page.getByTitle("全选").click();
   await page.getByText("删除", { exact: true }).click();
-  await expect(page.locator(".toast")).toContainText("至少保留一张");
+  await expect(page.locator(".whole-warning")).toContainText("1 个完整分组");
+  await page.locator(".removal .danger").click();
+  await expect(page.locator(".removal h2")).toHaveText("确认整组删除？");
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".photo.selected")).toHaveCount(4);
+  await page.getByText("删除", { exact: true }).click();
+  await page.locator(".removal .danger").click();
+  await page.locator(".removal .danger").click();
+  await expect(page.locator(".photo")).toHaveCount(0);
   await expect(page.locator(".removal")).toHaveCount(0);
 });
 test("background task pause, continue and recover after reload", async ({
@@ -866,7 +936,13 @@ test("theme follows system, persists, and storage actions require review", async
   await page.locator(".settings-link").click();
   await page.getByLabel("主题").selectOption("dark");
   await page.getByLabel("监听文件夹变化").uncheck();
-  await page.locator(".storage summary").click();
+  await expect(page.locator(".expand-storage")).toBeVisible();
+  await page.locator(".storage > summary").click();
+  await expect(page.locator(".collapse-storage")).toBeVisible();
+  await page.locator(".cache summary").click();
+  await expect(page.locator(".usage").first()).toBeHidden();
+  await expect(page.locator(".backup-actions")).toBeVisible();
+  await page.locator(".cache summary").click();
   await page.screenshot({ path: "test-results/v2-settings.png" });
   await page.locator(".usage button").first().click();
   await page.locator(".removal").getByText("继续").click();

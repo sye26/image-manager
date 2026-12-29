@@ -4,6 +4,9 @@ import { desktop, bytes } from "./library";
 import { tr, errorText } from "./i18n";
 import type { Removal } from "./ConfirmRemoval";
 import {
+  Plus,
+  Minus,
+  ChevronDown,
   Palette,
   FolderSync,
   Database,
@@ -116,46 +119,56 @@ export function Maintenance({
             <summary>
               <Database />
               {tr("缓存与备份")}
+              <Plus className="expand-storage" />
+              <Minus className="collapse-storage" />
             </summary>
-            <p>
-              {tr("占用为估算值，失效缓存与其他分类有重叠。清理不会删除原图。")}
-            </p>
-            {(Object.keys(kinds) as Kind[]).map((k) => {
-              const n = stats
-                ? stats[k] + (k === "analysis" ? stats.legacy : 0)
-                : 0;
-              return (
-                <div className="usage" key={k}>
-                  <span>{tr(kinds[k])}</span>
-                  <small>{stats ? bytes(n) : "…"}</small>
-                  <button
-                    disabled={
-                      disabled || !n || (k === "orphaned" && incomplete)
-                    }
-                    onClick={() =>
-                      ask({
-                        title: tr("清理") + " · " + tr(kinds[k]),
-                        description: tr(hints[k]),
-                        paths: [bytes(n)],
-                        action: tr("确认清理"),
-                        confirm: () =>
-                          void run(async () => {
-                            await invoke("library_cache", { action: k });
-                            cleared(k);
-                            await stat();
-                            setMessage(tr("缓存已清理"));
-                          }),
-                      })
-                    }
-                  >
-                    {tr("清理")}
-                  </button>
-                </div>
-              );
-            })}
-            {incomplete && (
-              <p>{tr("请先完成无跳过项的扫描，再清理失效缓存。")}</p>
-            )}
+            <details className="cache" open>
+              <summary>
+                {tr("缓存")}
+                <ChevronDown />
+              </summary>
+              <p>
+                {tr(
+                  "占用为估算值，失效缓存与其他分类有重叠。清理不会删除原图。",
+                )}
+              </p>
+              {(Object.keys(kinds) as Kind[]).map((k) => {
+                const n = stats
+                  ? stats[k] + (k === "analysis" ? stats.legacy : 0)
+                  : 0;
+                return (
+                  <div className="usage" key={k}>
+                    <span>{tr(kinds[k])}</span>
+                    <small>{stats ? bytes(n) : "…"}</small>
+                    <button
+                      disabled={
+                        disabled || !n || (k === "orphaned" && incomplete)
+                      }
+                      onClick={() =>
+                        ask({
+                          title: tr("清理") + " · " + tr(kinds[k]),
+                          description: tr(hints[k]),
+                          paths: [bytes(n)],
+                          action: tr("确认清理"),
+                          confirm: () =>
+                            void run(async () => {
+                              await invoke("library_cache", { action: k });
+                              cleared(k);
+                              await stat();
+                              setMessage(tr("缓存已清理"));
+                            }),
+                        })
+                      }
+                    >
+                      {tr("清理")}
+                    </button>
+                  </div>
+                );
+              })}
+              {incomplete && (
+                <p>{tr("请先完成无跳过项的扫描，再清理失效缓存。")}</p>
+              )}
+            </details>
             <p>
               {tr(
                 "备份含目录、标记、分析和二维码原文，不含原图。请保存到新的私密文件。",

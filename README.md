@@ -37,6 +37,8 @@ Use **Settings → Check for updates** to find stable releases. The installed ed
 | Compare copies | **Duplicates** groups matching SHA-256 hashes. **Similar photos** compares thumbnails and aspect ratios. Zoom together and choose a keeper. Cropping and rotation can affect matches. |
 | Export | Copy originals or rename, resize, convert and watermark copies. Conversions strip EXIF and flatten animations. CSV reports contain full paths and tags. |
 
+Select photos directly in the viewer. Closing it returns to the last viewed photo when available. Removing an entire duplicate or similarity group requires explicit confirmation.
+
 **Before deleting:** Hiding a photo or removing a folder preserves the original. Desktop deletion asks twice and requests the Windows Recycle Bin. Cancel any Windows prompt for permanent deletion if you need recovery.
 
 ## Using 0.2.1 on Windows
