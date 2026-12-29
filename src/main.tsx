@@ -132,7 +132,7 @@ function App({ initialData }: { initialData: Marks }) {
   }
   useEffect(loadHistory, []);
   const sequence = useRef<Photo[]>([]);
-  const rememberPosition = useRef<(() => void) | null>(null);
+  const preserveScroll = useRef(false);
   const [similar, setSimilar] = useState<{
     matches: Record<string, Match>;
     threshold: number;
@@ -396,7 +396,6 @@ function App({ initialData }: { initialData: Marks }) {
       >("scan", { silent });
       if (moves.length) setMarks((old) => relocate(old, moves));
       setIncomplete(n > 0);
-      if (silent && !detail) rememberPosition.current?.();
       setPhotos(all);
       if (silent) {
         const live = new Set(all.map((p) => p.path));
@@ -630,6 +629,7 @@ function App({ initialData }: { initialData: Marks }) {
   );
   function preview(p: Photo) {
     T("");
+    preserveScroll.current = false;
     sequence.current = results;
     D(p);
   }
@@ -674,6 +674,7 @@ function App({ initialData }: { initialData: Marks }) {
     const next = sequence.current[position + offset];
     if (next) {
       T("");
+      preserveScroll.current = false;
       D(next);
     }
   }
@@ -753,7 +754,6 @@ function App({ initialData }: { initialData: Marks }) {
     let remaining: Photo[] | undefined;
     if (!desktop) {
       remaining = photos.filter((p) => items[p.path] !== p.hash);
-      if (!detail) rememberPosition.current?.();
       setPhotos(remaining);
       select((old) =>
         detail ? old.filter((path) => !Object.hasOwn(items, path)) : [],
@@ -780,6 +780,7 @@ function App({ initialData }: { initialData: Marks }) {
       if (!detail) select([]);
     }
     if (detail && remaining) {
+      preserveScroll.current = true;
       const available = cleaning
         ? cleanupGroups(
             remaining.filter((p) => !marks[id(p)]?.hidden),
@@ -1198,7 +1199,7 @@ function App({ initialData }: { initialData: Marks }) {
               </div>
             ),
         )}
-        {progress && (
+        {progress && !silentScan.current && (
           <div className="scan-bar" role="status">
             <LoaderCircle />
             {progress}
@@ -1581,7 +1582,7 @@ function App({ initialData }: { initialData: Marks }) {
               area={area}
               photos={results}
               activePath={detail?.path}
-              rememberPosition={rememberPosition}
+              preserveScroll={preserveScroll.current}
               heading={(q) =>
                 cleaning
                   ? (isSimilar ? tr("相似组") + " " : tr("重复组") + " ") +

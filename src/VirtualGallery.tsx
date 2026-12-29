@@ -1,6 +1,5 @@
 import {
   useLayoutEffect,
-  useImperativeHandle,
   useMemo,
   useCallback,
   useRef,
@@ -19,7 +18,7 @@ export function VirtualGallery({
   size,
   heading,
   activePath,
-  rememberPosition,
+  preserveScroll,
   render,
 }: {
   compact: boolean;
@@ -28,7 +27,7 @@ export function VirtualGallery({
   list: boolean;
   size: number;
   activePath?: string;
-  rememberPosition: RefObject<(() => void) | null>;
+  preserveScroll: boolean;
   heading: (p: Photo) => string;
   render: (p: Photo) => ReactNode;
 }) {
@@ -76,43 +75,6 @@ export function VirtualGallery({
     getItemKey,
     overscan: 3,
   });
-  const deletionAnchor = useRef<{
-    photos: Photo[];
-    index: number;
-    offset: number;
-  } | null>(null);
-  useImperativeHandle(rememberPosition, () => () => {
-    const top = area.current?.scrollTop ?? 0;
-    const row = virtual.getVirtualItems().find((item) => item.end > top);
-    deletionAnchor.current =
-      row && top > 0
-        ? {
-            photos,
-            index: photos.indexOf(rows[row.index].items[0]),
-            offset: top - row.start,
-          }
-        : null;
-  });
-  useLayoutEffect(() => {
-    const anchor = deletionAnchor.current;
-    if (!anchor || photos === anchor.photos) return;
-    deletionAnchor.current = null;
-    // A whole group can disappear, including its last unselected member.
-    const live = new Set(photos.map((p) => p.path));
-    const target = anchor.photos.find(
-      (p, i) => i >= anchor.index && live.has(p.path),
-    );
-    if (!target) {
-      virtual.scrollToIndex(rows.length - 1, { align: "end" });
-      return;
-    }
-    const row = rows.findIndex((r) =>
-      r.items.some((p) => p.path === target.path),
-    );
-    const start = virtual.getOffsetForIndex(row, "start")?.[0];
-    if (start !== undefined) virtual.scrollToOffset(start + anchor.offset);
-  }, [photos, virtual]);
-
   // Keep the last position as a fallback when an edit removes a filtered photo.
   const anchorPhoto = useRef<{ path: string; index: number } | null>(null);
   useLayoutEffect(() => {
@@ -132,17 +94,18 @@ export function VirtualGallery({
         '.photo[data-path="' + CSS.escape(target.path) + '"]',
       );
       if (!tile) return false;
-      tile.scrollIntoView({ block: "nearest", inline: "nearest" });
+      if (!preserveScroll)
+        tile.scrollIntoView({ block: "nearest", inline: "nearest" });
       tile.focus({ preventScroll: true });
       return true;
     };
-    if (!restore()) {
+    if (!restore() && !preserveScroll) {
       const row = rows.findIndex((r) => r.items.includes(target));
       virtual.scrollToIndex(row, { align: "auto" });
       const frame = requestAnimationFrame(restore);
       return () => cancelAnimationFrame(frame);
     }
-  }, [activePath, photos]);
+  }, [activePath, photos, preserveScroll]);
   const layout = useRef({ columns, size, list, compact });
   useLayoutEffect(() => {
     const prev = layout.current;

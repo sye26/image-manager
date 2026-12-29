@@ -131,6 +131,8 @@ test.beforeEach(async ({ page }) => {
                   ),
                   0,
                 ];
+              if (args.silent && localStorage.getItem("many"))
+                await new Promise((resolve) => setTimeout(resolve, 150));
               if (localStorage.getItem("many-pairs")) {
                 const pairs = Array.from({ length: 200 }, (_, i) => ({
                   ...entries[0],
@@ -553,7 +555,7 @@ for (const list of [true, false]) {
       await area.evaluate((el) => (el.scrollTop = el.scrollHeight / 2));
       const inView = area.locator(".photo");
       await expect(area.locator('img[alt="photo0.png"]')).toHaveCount(0);
-      const top = await area.evaluate((el) => el.scrollTop);
+
       const path = await inView.evaluateAll((nodes) =>
         nodes
           .find(
@@ -565,13 +567,24 @@ for (const list of [true, false]) {
       );
       await area.locator('[data-path="' + path + '"] .tick').click();
       await page.locator(".tools .danger").click();
+      const top = await area.evaluate((el) => {
+        el.addEventListener("scroll", () =>
+          el.setAttribute("data-scrolled", "true"),
+        );
+        const observer = new MutationObserver(() => {
+          if (document.querySelector(".scan-bar"))
+            el.setAttribute("data-shift", "true");
+        });
+        observer.observe(document.body, { subtree: true, childList: true });
+        return el.scrollTop;
+      });
       await page.locator(".removal .danger").click();
       await page.locator(".removal .danger").click();
       await expect(page.locator(".title b")).toHaveText(list ? "3998" : "3999");
       await expect(area.locator('[data-path="' + path + '"]')).toHaveCount(0);
-      expect(
-        Math.abs((await area.evaluate((el) => el.scrollTop)) - top),
-      ).toBeLessThan(180);
+      expect(await area.evaluate((el) => el.scrollTop)).toBe(top);
+      await expect(area).not.toHaveAttribute("data-scrolled", "true");
+      await expect(area).not.toHaveAttribute("data-shift", "true");
     },
   );
 }
@@ -589,6 +602,7 @@ test("deleting an entire duplicate group keeps its neighbor in view", async ({
   await first.evaluate((el) =>
     el.closest(".gallery-row")!.scrollIntoView({ block: "start" }),
   );
+  const top = await area.evaluate((el) => el.scrollTop);
   await first.locator(".tick").click();
   await area.locator('[data-path="album/p101.png"] .tick').click();
   await page.locator(".tools .danger").click();
@@ -596,6 +610,7 @@ test("deleting an entire duplicate group keeps its neighbor in view", async ({
   await page.locator(".removal .danger").click();
   await page.locator(".removal .danger").click();
   await expect(page.locator(".title b")).toHaveText("198");
+  expect(await area.evaluate((el) => el.scrollTop)).toBe(top);
   await expect(area.locator('[data-path="album/p102.png"]')).toBeInViewport();
 });
 test("viewer retains position in a long virtual list", async ({ page }) => {
