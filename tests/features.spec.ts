@@ -21,6 +21,7 @@ test.beforeEach(async ({ page }) => {
         thumb: "thumb",
       }));
       let moves: string[][] = [];
+      const recycled = new Set<string>();
       const handlers = new Map();
       let callback = 0;
       Object.assign(window, {
@@ -130,6 +131,15 @@ test.beforeEach(async ({ page }) => {
                   ),
                   0,
                 ];
+              if (localStorage.getItem("many-pairs")) {
+                const pairs = Array.from({ length: 200 }, (_, i) => ({
+                  ...entries[0],
+                  path: "album/p" + i + ".png",
+                  name: "p" + i + ".png",
+                  hash: "pair" + String(Math.floor(i / 2)).padStart(3, "0"),
+                }));
+                return [pairs.filter((p) => !recycled.has(p.path)), 0];
+              }
               if (localStorage.getItem("many"))
                 return [
                   Array.from({ length: 4000 }, (_, i) => ({
@@ -137,7 +147,7 @@ test.beforeEach(async ({ page }) => {
                     path: "album/photo" + i + ".png",
                     name: "photo" + i + ".png",
                     hash: "photo" + i,
-                  })),
+                  })).filter((p) => !recycled.has(p.path)),
                   0,
                 ];
               if (localStorage.getItem("similar-test"))
@@ -170,6 +180,7 @@ test.beforeEach(async ({ page }) => {
               return [entries, 0, moves.splice(0)];
             }
             if (cmd === "recycle") {
+              for (const path of Object.keys(args.items)) recycled.add(path);
               entries = entries.filter((p) => args.items[p.path] !== p.hash);
               return;
             }
@@ -528,6 +539,64 @@ test("deleting in details keeps other selections and focuses the next photo", as
     "data-path",
     "album/0.png",
   );
+});
+for (const list of [true, false]) {
+  test(
+    "deletion preserves scroll in " + (list ? "list" : "grid"),
+    async ({ page }) => {
+      await page.evaluate(() => localStorage.setItem("many", "yes"));
+      await page.reload();
+      await expect(page.locator(".title b")).toHaveText("4000");
+      if (list) await page.getByTitle("列表视图").click();
+      const area = page.locator(".content");
+      if (list) await area.locator(".tick").first().click();
+      await area.evaluate((el) => (el.scrollTop = el.scrollHeight / 2));
+      const inView = area.locator(".photo");
+      await expect(area.locator('img[alt="photo0.png"]')).toHaveCount(0);
+      const top = await area.evaluate((el) => el.scrollTop);
+      const path = await inView.evaluateAll((nodes) =>
+        nodes
+          .find(
+            (n) =>
+              n.getBoundingClientRect().top >=
+              n.closest(".content")!.getBoundingClientRect().top,
+          )!
+          .getAttribute("data-path"),
+      );
+      await area.locator('[data-path="' + path + '"] .tick').click();
+      await page.locator(".tools .danger").click();
+      await page.locator(".removal .danger").click();
+      await page.locator(".removal .danger").click();
+      await expect(page.locator(".title b")).toHaveText(list ? "3998" : "3999");
+      await expect(area.locator('[data-path="' + path + '"]')).toHaveCount(0);
+      expect(
+        Math.abs((await area.evaluate((el) => el.scrollTop)) - top),
+      ).toBeLessThan(180);
+    },
+  );
+}
+test("deleting an entire duplicate group keeps its neighbor in view", async ({
+  page,
+}) => {
+  await page.evaluate(() => localStorage.setItem("many-pairs", "yes"));
+  await page.reload();
+  await page.getByText("重复图片").click();
+  await expect(page.locator(".title b")).toHaveText("200");
+  const area = page.locator(".content");
+  await area.evaluate((el) => (el.scrollTop = el.scrollHeight / 2));
+  const first = area.locator('[data-path="album/p100.png"]');
+  await expect(first).toBeAttached();
+  await first.evaluate((el) =>
+    el.closest(".gallery-row")!.scrollIntoView({ block: "start" }),
+  );
+  await first.locator(".tick").click();
+  await area.locator('[data-path="album/p101.png"] .tick').click();
+  await page.locator(".tools .danger").click();
+  await expect(page.locator(".whole-warning")).toBeVisible();
+  await page.locator(".removal .danger").click();
+  await page.locator(".removal .danger").click();
+  await expect(page.locator(".title b")).toHaveText("198");
+  await expect(area.locator('[data-path="album/p102.png"]')).toBeInViewport();
 });
 test("viewer retains position in a long virtual list", async ({ page }) => {
   await page.evaluate(() => localStorage.setItem("many", "yes"));

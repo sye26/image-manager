@@ -132,6 +132,7 @@ function App({ initialData }: { initialData: Marks }) {
   }
   useEffect(loadHistory, []);
   const sequence = useRef<Photo[]>([]);
+  const rememberPosition = useRef<(() => void) | null>(null);
   const [similar, setSimilar] = useState<{
     matches: Record<string, Match>;
     threshold: number;
@@ -395,6 +396,7 @@ function App({ initialData }: { initialData: Marks }) {
       >("scan", { silent });
       if (moves.length) setMarks((old) => relocate(old, moves));
       setIncomplete(n > 0);
+      if (silent && !detail) rememberPosition.current?.();
       setPhotos(all);
       if (silent) {
         const live = new Set(all.map((p) => p.path));
@@ -751,6 +753,7 @@ function App({ initialData }: { initialData: Marks }) {
     let remaining: Photo[] | undefined;
     if (!desktop) {
       remaining = photos.filter((p) => items[p.path] !== p.hash);
+      if (!detail) rememberPosition.current?.();
       setPhotos(remaining);
       select((old) =>
         detail ? old.filter((path) => !Object.hasOwn(items, path)) : [],
@@ -772,8 +775,9 @@ function App({ initialData }: { initialData: Marks }) {
             " " +
             photoCount(deleting.length, "张图片"),
         false,
-        !!detail,
+        true,
       );
+      if (!detail) select([]);
     }
     if (detail && remaining) {
       const available = cleaning
@@ -1577,6 +1581,7 @@ function App({ initialData }: { initialData: Marks }) {
               area={area}
               photos={results}
               activePath={detail?.path}
+              rememberPosition={rememberPosition}
               heading={(q) =>
                 cleaning
                   ? (isSimilar ? tr("相似组") + " " : tr("重复组") + " ") +
