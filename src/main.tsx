@@ -57,6 +57,7 @@ import {
   ChevronDown,
   CheckSquare,
   ArrowDownWideNarrow,
+  CalendarDays,
   FileSpreadsheet,
   LoaderCircle,
   Info,
@@ -103,6 +104,12 @@ const icons = [Images, Heart, Copy, ScanFace, EyeOff, Layers, QrCode];
 const tail = (s: string) => s.split(/[\\/]/).filter(Boolean).pop() || s;
 const unique = (a: string[]) => Array.from(new Set(a)).sort();
 const id = (p: Photo) => p.path + "|" + p.hash;
+const dateGroups = [
+  { value: "day", label: "按年月日", length: 10 },
+  { value: "month", label: "按年月", length: 7 },
+  { value: "year", label: "按年", length: 4 },
+  { value: "none", label: "不分组", length: 0 },
+];
 function App({ initialData }: { initialData: Marks }) {
   const locale = useLanguage();
   const [saved, setSaved] = useState<Record<string, Analysis>>({});
@@ -161,6 +168,10 @@ function App({ initialData }: { initialData: Marks }) {
     [list, updateList] = useState(
       () => localStorage.getItem("layout") === "list",
     );
+  const [dateGroup, setDateGroup] = useState(() => {
+    const stored = localStorage.getItem("date-grouping");
+    return dateGroups.find((g) => g.value === stored) ?? dateGroups[0];
+  });
   function L(next: boolean) {
     updateList(next);
     localStorage.setItem("layout", next ? "list" : "grid");
@@ -904,6 +915,7 @@ function App({ initialData }: { initialData: Marks }) {
       {tr("添加文件夹")}
     </button>
   );
+  const grouping = !cleaning && sort.startsWith("日期") ? dateGroup : undefined;
   const empty = !roots.length;
   return (
     <div
@@ -1363,6 +1375,28 @@ function App({ initialData }: { initialData: Marks }) {
               </>
             )}
             <div className="grow" />
+            {grouping && (
+              <label title={tr("日期分组")}>
+                <CalendarDays />
+                <select
+                  aria-label={tr("日期分组")}
+                  value={grouping.value}
+                  onChange={(e) => {
+                    const group = dateGroups[e.target.selectedIndex];
+                    setDateGroup(group);
+                    localStorage.setItem("date-grouping", group.value);
+                    area.current?.scrollTo(0, 0);
+                  }}
+                >
+                  {dateGroups.map((g) => (
+                    <option key={g.value} value={g.value}>
+                      {tr(g.label)}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown />
+              </label>
+            )}
             {!cleaning && (
               <label>
                 <ArrowDownWideNarrow />
@@ -1522,6 +1556,7 @@ function App({ initialData }: { initialData: Marks }) {
             </div>
           ) : (
             <VirtualGallery
+              key={grouping?.value ?? (cleaning ? "cleanup" : "none")}
               compact={compact}
               list={list}
               size={size}
@@ -1535,8 +1570,8 @@ function App({ initialData }: { initialData: Marks }) {
                     clean.byPath.get(q.path)!.items.length +
                     " " +
                     tr("张")
-                  : sort.startsWith("日期")
-                    ? day(q)
+                  : grouping?.length
+                    ? day(q).slice(0, grouping.length)
                     : ""
               }
               render={(p) => {

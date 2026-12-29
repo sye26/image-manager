@@ -30,6 +30,7 @@ Use **Settings → Check for updates** to find stable releases. The installed ed
 
 | Task | How it works |
 | --- | --- |
+| Group by date | When sorting by date, group by day (default), month or year, or select **No grouping**. Grid and list views share the saved choice. |
 | Browse a library | Drag in folders, switch between grid and list, then use Ctrl+K to search files, paths, cameras or tags. |
 | Narrow a selection | Combine AI status, date and dimensions. **Custom long edge range** includes both limits. Leave either bound blank for a one-sided filter. Capture dates fall back to file modification dates. |
 | Analyze photos | **AI analysis** uses the selection or the current results. Completed photos are skipped by default. A QR label requires readable content. Pause, resume or retry from **Background tasks**. |

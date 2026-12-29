@@ -183,6 +183,40 @@ test.beforeEach(async ({ page }) => {
   await page.goto("http://127.0.0.1:1421");
   await expect(page.locator(".photo")).toHaveCount(4);
 });
+test("date grouping follows sort order and persists across layouts and reloads", async ({
+  page,
+}) => {
+  const group = page.getByRole("combobox", { name: "日期分组" });
+  const headings = page.locator(".gallery-row h3");
+  await expect(group).toHaveValue("day");
+  await expect(headings).toHaveText([
+    "2025-02-16",
+    "2025-02-15",
+    "2025-01-01",
+    "2024-12-30",
+  ]);
+  await group.selectOption("month");
+  await expect(headings).toHaveText(["2025-02", "2025-01", "2024-12"]);
+  await page.getByTitle("列表视图").click();
+  await group.selectOption("year");
+  await expect(headings).toHaveText(["2025", "2024"]);
+  await page.getByLabel("排序").selectOption("日期升序");
+  await expect(headings).toHaveText(["2024", "2025"]);
+  await page.getByLabel("排序").selectOption("文件名称");
+  await expect(group).toHaveCount(0);
+  await expect(headings).toHaveCount(0);
+  await page.getByLabel("排序").selectOption("日期降序");
+  await expect(group).toHaveValue("year");
+  await group.selectOption("none");
+  await expect(headings).toHaveCount(0);
+  await expect(page.locator(".photo")).toHaveCount(4);
+  await page.reload();
+  await expect(group).toHaveValue("none");
+  await expect(headings).toHaveCount(0);
+  await page.getByTitle("网格视图").click();
+  await group.selectOption("day");
+  await expect(headings).toHaveCount(4);
+});
 test("browse sorted and filtered photos during analysis and stop it", async ({
   page,
 }) => {

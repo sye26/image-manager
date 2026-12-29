@@ -4,6 +4,8 @@
 
 ## Unreleased / 尚未发布
 
+- Group photos by day, month or year, or hide date headings in grid and list views. 网格和列表支持按年月日、年月、年或不分组展示，并记住选择。
+
 ## 0.2.1
 
 - Check for stable updates in Settings and install verified Windows updates with a restart. 设置中心支持检查正式版更新，验证签名后安装并重启。
