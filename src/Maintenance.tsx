@@ -4,8 +4,7 @@ import { desktop, bytes } from "./library";
 import { tr, errorText } from "./i18n";
 import type { Removal } from "./ConfirmRemoval";
 import {
-  Plus,
-  Minus,
+  ChevronUp,
   ChevronDown,
   Palette,
   FolderSync,
@@ -119,13 +118,12 @@ export function Maintenance({
             <summary>
               <Database />
               {tr("缓存与备份")}
-              <Plus className="expand-storage" />
-              <Minus className="collapse-storage" />
+              <ChevronDown className="expand-storage" />
+              <ChevronUp className="collapse-storage" />
             </summary>
             <details className="cache" open>
               <summary>
                 {tr("缓存")}
-                <ChevronDown />
               </summary>
               <p>
                 {tr(
