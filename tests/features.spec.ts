@@ -509,6 +509,38 @@ test("qr preview, copy and re-read", async ({ page, context }) => {
   await page.locator(".photo img").first().click();
   await expect(page.locator(".qr pre")).toHaveText(value);
 });
+test("Space toggles only the current photo and respects tag input and confirmation dialogs", async ({
+  page,
+}) => {
+  await page.locator(".photo img").first().click();
+  const check = page.locator(".viewer-select input");
+  await page.keyboard.down("Space");
+  await page.keyboard.down("Space");
+  await page.keyboard.up("Space");
+  await expect(check).toBeChecked();
+  await check.focus();
+  await page.keyboard.press("Space");
+  await expect(check).not.toBeChecked();
+  await page.keyboard.press("Space");
+  await page.keyboard.press("ArrowRight");
+  await expect(check).not.toBeChecked();
+  const tags = page.locator(".meta form input");
+  await tags.fill("blue");
+  await tags.press("Space");
+  await expect(tags).toHaveValue("blue ");
+  await expect(check).not.toBeChecked();
+  await page.locator(".meta .danger").click();
+  await page.locator(".removal button").first().press("Space");
+  await expect(page.locator(".removal")).toHaveCount(0);
+  await expect(check).not.toBeChecked();
+  await page.getByTitle("全屏查看").click();
+  await page.getByTitle("退出全屏").waitFor();
+  await page.keyboard.press("Space");
+  await expect(check).toBeChecked();
+  await page.getByTitle("退出全屏").click();
+  await page.locator(".meta .close").click();
+  await expect(page.locator(".photo.selected")).toHaveCount(2);
+});
 test("viewer toggles selections and returns focus to the last photo", async ({
   page,
 }) => {

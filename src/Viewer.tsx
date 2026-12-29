@@ -153,7 +153,7 @@ export function Viewer({
       <span aria-live="polite">
         {index + 1} / {count}
       </span>
-      <label className="viewer-select">
+      <label className="viewer-select" title={tr("空格键切换选中状态")}>
         <input type="checkbox" checked={selected} onChange={toggle} />
         {tr("选择图片")}
       </label>

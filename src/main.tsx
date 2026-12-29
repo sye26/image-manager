@@ -692,6 +692,11 @@ function App({ initialData }: { initialData: Marks }) {
           ))
       )
         return;
+      if (e.key === " " && !e.shiftKey && detail) {
+        e.preventDefault();
+        if (!e.repeat) choice.toggle(detail);
+        return;
+      }
       if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
         e.preventDefault();
         move(e.key === "ArrowLeft" ? -1 : 1);
@@ -699,7 +704,7 @@ function App({ initialData }: { initialData: Marks }) {
     }
     window.addEventListener("keydown", navigate);
     return () => window.removeEventListener("keydown", navigate);
-  }, [detail, dialog, busy, position, removal]);
+  }, [detail, dialog, busy, position, removal, selected]);
   function reviewPhotos(deleting: Photo[]) {
     const paths = new Set(deleting.map((p) => p.path));
     const groups = new Set<Photo[]>();
