@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="500" height="26" viewBox="0 0 500 26" role="img" aria-label="v0.2.1, Windows x64, Tauri 2, React 19, Apache-2.0">
+<svg xmlns="http://www.w3.org/2000/svg" width="500" height="26" viewBox="0 0 500 26" role="img" aria-label="v0.2.2, Windows x64, Tauri 2, React 19, Apache-2.0">
   <g font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="600" text-anchor="middle" fill="white">
     <rect x="0" width="72" height="26" rx="6" fill="#087c67"/>
-    <text x="36" y="18">v0.2.1</text>
+    <text x="36" y="18">v0.2.2</text>
     <rect x="80" width="120" height="26" rx="6" fill="#215e99"/>
     <text x="140" y="18">Windows x64</text>
     <rect x="208" width="78" height="26" rx="6" fill="#344752"/>

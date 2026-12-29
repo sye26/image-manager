@@ -5,7 +5,7 @@
 <h1 align="center">ImageManager</h1>
 
 <p align="center">
-  <img src="docs/project-info.svg" alt="v0.2.1 · Windows x64 · Tauri 2 · React 19 · Apache-2.0">
+  <img src="docs/project-info.svg" alt="v0.2.2 · Windows x64 · Tauri 2 · React 19 · Apache-2.0">
 </p>
 
 <p align="center">
@@ -41,7 +41,7 @@ Select photos directly in the viewer. Closing it returns to the last viewed phot
 
 **Before deleting:** Hiding a photo or removing a folder preserves the original. Desktop deletion asks twice and requests the Windows Recycle Bin. Cancel any Windows prompt for permanent deletion if you need recovery.
 
-## Using 0.2.1 on Windows
+## Using 0.2.2 on Windows
 
 The interface defaults to **Compact**. Choose **Settings → Interface layout → Standard** for more space in the sidebar, search and action bars, filters, and photo grid or list. The change takes effect immediately and preserves your thumbnail size and filters. Earlier sidebar spacing preferences carry over.
 

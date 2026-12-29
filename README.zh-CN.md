@@ -5,7 +5,7 @@
 <h1 align="center">ImageManager</h1>
 
 <p align="center">
-  <img src="docs/project-info.svg" alt="v0.2.1 · Windows x64 · Tauri 2 · React 19 · Apache-2.0">
+  <img src="docs/project-info.svg" alt="v0.2.2 · Windows x64 · Tauri 2 · React 19 · Apache-2.0">
 </p>
 
 <p align="center">
