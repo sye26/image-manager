@@ -20,11 +20,26 @@
 
 [Website](https://sye26.github.io/image-manager/) · [简体中文](README.zh-CN.md) · [Run from source](#run-from-source) · [Privacy](PRIVACY.md#english) · [Changelog](CHANGELOG.md) · [Roadmap](ROADMAP.md) · [Contributing](CONTRIBUTING.md)
 
-**A local photo library for Windows.** Browse several folders together, find related photos and compare copies before deciding what to keep. ImageManager leaves originals in place when you add folders. Face detection, QR decoding and color analysis run on your device.
+**ImageManager is a free, open-source photo organizer for Windows.** Drag in folders of phone backups, camera photos and design assets to browse them together across drives. The original files stay in place.
+
+Remember the colors but not the filename? Filter by dominant color, date and dimensions. Compare similar shots side by side, then press Space in the viewer to select photos for batch export. Face grouping, scene recognition and QR decoding run on your device without an account or photo uploads.
 
 ![ImageManager gallery with date groups, AI labels and filters](docs/screenshots/gallery-en.png)
 
 Use **Settings → Check for updates** to find stable releases. The installed edition verifies the signature, installs and restarts. Users of v0.2.0 need to upgrade manually once.
+
+## Use cases
+
+| Scenario | Goal | How to do it |
+| --- | --- | --- |
+| Family albums | Make a yearbook for one child | Add phone backups and camera folders, then filter by year. After AI analysis, pick a face in Group by face. Review the suggestions and tag your picks for the yearbook. |
+| Photography | Pick the best expression from a burst | Compare candidates in Similar photos and zoom in on the eyes to check focus. Review the finalists full screen, use the arrow keys to browse and press Space to select originals for export. |
+| Disk cleanup | Spot renamed copies across drives | Add the photo folders from an old drive and a new PC. Duplicates finds identical files even when their names differ. Check the full paths to distinguish intentional backups from unwanted copies before deleting anything. |
+| Design | Find a high-resolution cover in blue or green | Select blue and green under Dominant color and set the minimum long edge to 2,400 pixels. You’ll see images dominated by either color. Check the hex value in the viewer and look for space to place a headline. |
+| Online stores | Prepare product images for two channels | Find the originals by project tag. Export one set with the long edge capped at 1,600 pixels. Export a second set from the same originals with a text watermark for previews. Save each set in its own folder. |
+| Travel expenses | Collect last month’s receipt screenshots | Filter by month, run AI analysis and review the Receipt and Document categories. Tag the relevant images for reimbursement and export copies. The classifier uses layout, so check amounts and invoice numbers yourself. |
+| Events | Check registration links before printing posters | Run AI analysis on the posters. In QR codes, filter by domain and compare each decoded URL with the intended registration link. Only readable codes appear here, so check missing posters separately. |
+| Project handoff | Deliver approved originals with an inventory | Filter by an Approved tag and export the originals and a CSV inventory. Verify filenames, dimensions and counts. Review local paths and internal tags in the report before sharing it. |
 
 ## What you can do
 

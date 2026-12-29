@@ -272,6 +272,82 @@ article p,
 footer {
   color: var(--muted);
 }
+.examples {
+  padding-bottom: 80px;
+  --label-width: 180px;
+}
+.examples h2 {
+  margin-bottom: 32px;
+}
+.examples details {
+  border-top: 1px solid var(--line);
+}
+.examples details:last-child {
+  border-bottom: 1px solid var(--line);
+}
+.examples summary {
+  display: grid;
+  grid-template-columns: var(--label-width) 1fr 24px;
+  align-items: center;
+  cursor: pointer;
+  list-style: none;
+  padding: 20px 0;
+}
+.examples summary::-webkit-details-marker {
+  display: none;
+}
+.examples summary span {
+  color: var(--green);
+  font-weight: 600;
+  font-size: 14px;
+}
+.examples summary strong {
+  font-size: 19px;
+  font-weight: 600;
+}
+.examples summary:hover strong {
+  color: var(--green);
+}
+.examples summary::after {
+  content: "+";
+  font-size: 24px;
+  text-align: center;
+  color: var(--green);
+}
+.examples details[open] summary::after {
+  content: "−";
+}
+.examples p {
+  margin: -6px 32px 22px var(--label-width);
+  max-width: 720px;
+  color: var(--muted);
+  line-height: 1.75;
+}
+@media (max-width: 700px) {
+  .examples {
+    --label-width: 0px;
+    padding-bottom: 54px;
+  }
+  .examples summary {
+    grid-template-columns: 1fr 24px;
+    padding: 15px 0;
+  }
+  .examples summary span {
+    grid-column: 1;
+  }
+  .examples summary::after {
+    grid-column: 2;
+    grid-row: 1/3;
+  }
+  .examples summary strong {
+    font-size: 17px;
+    grid-column: 1;
+  }
+  .examples p {
+    font-size: 15px;
+    margin-right: 10px;
+  }
+}
 .bottom {
   padding: 48px 12px;
   text-align: center;
