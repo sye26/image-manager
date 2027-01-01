@@ -191,12 +191,12 @@ test("dominant colors combine by union and respect other filters before AI analy
   await expect(page.locator(".caption .color-dot")).toHaveCount(4);
   const filter = page.getByRole("group", { name: "主色调" });
   await filter.getByRole("button", { name: "白色" }).click();
-  await expect(page.locator(".caption span")).toHaveText("0.png");
+  await expect(page.locator(".caption > span")).toHaveText("0.png");
   await filter.getByRole("button", { name: "白色" }).click();
   await filter.getByRole("button", { name: "绿色" }).click();
   await filter.getByRole("button", { name: "红色" }).click();
   await expect(cards).toHaveCount(2);
-  await expect(page.locator(".caption span")).toHaveText(["2.png", "1.png"]);
+  await expect(page.locator(".caption > span")).toHaveText(["2.png", "1.png"]);
   await page.screenshot({ path: "test-results/color-zh.png" });
   await cards.last().locator("img").click();
   await expect(page.locator(".detail-color")).toContainText("#FF0000");
@@ -216,6 +216,6 @@ test("dominant colors combine by union and respect other filters before AI analy
   await page.setViewportSize({ width: 1000, height: 660 });
   await page.emulateMedia({ colorScheme: "dark" });
   await page.getByRole("button", { name: "Transparent" }).click();
-  await expect(page.locator(".caption span")).toHaveText("3.png");
+  await expect(page.locator(".caption > span")).toHaveText("3.png");
   await page.screenshot({ path: "test-results/color-en.png" });
 });

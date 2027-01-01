@@ -3,13 +3,20 @@ import { useEffect, useState, useRef } from "react";
 import { Pause, Play, RotateCcw, Square, X, ListChecks } from "lucide-react";
 import { url, type Photo } from "./library";
 import type { Analysis } from "./analysisStore";
+import {
+  confirmVision,
+  customVision,
+  type VisionConfig,
+  type VisionResult,
+} from "./CustomAI";
 export type Match = { group: string; score: number };
-type Response = Analysis & Match & { fatal?: boolean };
+type Response = Analysis & Match & { fatal?: boolean; vision?: VisionResult };
 type State = "运行中" | "已暂停" | "已停止" | "已完成" | "有失败";
 type Spec = {
   kind: "ai" | "similar";
   items: Photo[];
   force?: boolean;
+  custom?: VisionConfig;
   threshold?: number;
   skipped?: number;
   duplicates?: number;
@@ -20,7 +27,12 @@ type Job = Spec & {
   errors: { photo: Photo; message: string }[];
   reason?: string;
 };
-type Running = { worker: Worker; job: Job; pending: boolean };
+type Running = {
+  worker?: Worker;
+  job: Job;
+  pending: boolean;
+  receive: (data: Response) => Promise<void>;
+};
 type Checkpoint = { hashes: string[]; force: boolean };
 const key = "unfinished-ai";
 function checkpoint(): Checkpoint | undefined {
@@ -40,7 +52,11 @@ function checkpoint(): Checkpoint | undefined {
 }
 export function useJobs(
   notify: (s: string) => void,
-  save: (photo: Photo, response: Response) => Promise<void>,
+  save: (
+    photo: Photo,
+    response: Response,
+    custom?: VisionConfig,
+  ) => Promise<void>,
   similarDone: (matches: Record<string, Match>, threshold: number) => void,
 ) {
   const current = useRef(new Map<Spec["kind"], Running>());
@@ -51,7 +67,7 @@ export function useJobs(
     jobs.find((j) => j.kind === kind && ["运行中", "已暂停"].includes(j.state));
   useEffect(
     () => () => {
-      for (const r of current.current.values()) r.worker.terminate();
+      for (const r of current.current.values()) r.worker?.terminate();
     },
     [],
   );
@@ -69,7 +85,21 @@ export function useJobs(
       p = j.items[j.processed];
     if (r.pending || j.state !== "运行中" || !p) return;
     r.pending = true;
-    r.worker.postMessage(
+    if (j.custom) {
+      const config = j.custom;
+      void customVision(config, [p]).then(
+        (vision) => r.receive({ labels: [], group: "", score: 0, vision }),
+        (error) =>
+          r.receive({
+            labels: [],
+            group: "",
+            score: 0,
+            error: errorText(error),
+          }),
+      );
+      return;
+    }
+    r.worker?.postMessage(
       j.kind === "ai"
         ? url(p)
         : {
@@ -89,9 +119,9 @@ export function useJobs(
   }
   function finish(r: Running, state: State, message: string) {
     const j = r.job;
-    r.worker.terminate();
+    r.worker?.terminate();
     current.current.delete(j.kind);
-    if (j.kind === "ai") clearCheckpoint();
+    if (j.kind === "ai" && !j.custom) clearCheckpoint();
     j.state = state;
     publish(j);
     notify(message);
@@ -110,8 +140,9 @@ export function useJobs(
   function start(spec: Spec) {
     const { kind, items, threshold = 95, skipped = 0, duplicates = 0 } = spec;
     if (current.current.has(kind) || !items.length) return;
-    const worker =
-      kind === "ai"
+    const worker = spec.custom
+      ? undefined
+      : kind === "ai"
         ? new Worker(new URL("./analysis.worker.ts", import.meta.url), {
             type: "module",
           })
@@ -119,12 +150,12 @@ export function useJobs(
             type: "module",
           });
     const j: Job = { ...spec, processed: 0, errors: [], state: "运行中" };
-    const r = { worker, job: j, pending: false };
+    const r: Running = { worker, job: j, pending: false, receive };
     current.current.set(kind, r);
     publish(j);
     let last = performance.now();
     const matches: Record<string, Match> = {};
-    if (kind === "ai") {
+    if (kind === "ai" && !spec.custom) {
       clearCheckpoint();
       try {
         localStorage.setItem(
@@ -143,13 +174,17 @@ export function useJobs(
       j.reason = reason;
       finish(r, "有失败", reason);
     }
-    worker.onerror = (e) => fail(tr("后台任务异常") + " " + e.message);
-    worker.onmessage = async ({ data }: MessageEvent<Response>) => {
+    if (worker) {
+      worker.onerror = (e) => fail(tr("后台任务异常") + " " + e.message);
+      worker.onmessage = ({ data }: MessageEvent<Response>) =>
+        void receive(data);
+    }
+    async function receive(data: Response) {
       if (current.current.get(kind) !== r) return;
       const p = items[j.processed];
       if (kind === "ai") {
         try {
-          await save(p, data);
+          await save(p, data, spec.custom);
         } catch (e) {
           fail(tr("分析结果保存失败") + " " + String(e));
           return;
@@ -160,7 +195,8 @@ export function useJobs(
           return;
         }
         try {
-          localStorage.setItem(key + "-offset", String(j.processed + 1));
+          if (!spec.custom)
+            localStorage.setItem(key + "-offset", String(j.processed + 1));
         } catch {}
       } else if (!data.error)
         matches[p.hash] = { group: data.group, score: data.score };
@@ -197,7 +233,7 @@ export function useJobs(
         }
         dispatch(r);
       }
-    };
+    }
     dispatch(r);
   }
   function resume(available: Photo[]) {
@@ -220,7 +256,14 @@ export function useJobs(
       .map((p) => byHash.get(p.hash))
       .filter((p): p is Photo => !!p);
     if (!items.length) return notify(tr("待处理的图片已不在图库中"));
-    start({ kind: j.kind, items, threshold: j.threshold, force: j.force });
+    if (j.custom && !confirmVision(j.custom, items.length)) return;
+    start({
+      kind: j.kind,
+      items,
+      threshold: j.threshold,
+      force: j.force,
+      custom: j.custom,
+    });
   }
   return {
     jobs,
@@ -297,8 +340,12 @@ export function TaskPanel({
         return (
           <section key={j.kind}>
             <strong>
-              {j.kind === "ai" ? tr("AI 分析") : tr("相似图片检测")} ·{" "}
-              {tr(j.state)}
+              {j.custom
+                ? tr("自定义 AI 分析") + " · " + j.custom.model
+                : j.kind === "ai"
+                  ? tr("AI 分析")
+                  : tr("相似图片检测")}{" "}
+              · {tr(j.state)}
             </strong>
             <progress value={j.processed} max={j.items.length} />
             <p>

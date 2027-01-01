@@ -87,6 +87,26 @@ const errors: Record<string, string> = {
   缩略图读取失败: "Failed to read thumbnail",
 };
 const nativeErrors: Record<string, string> = {
+  "The vision API reported an error":
+    "模型服务返回了错误，请检查模型名称和服务日志。",
+  "The model declined to analyze the image": "模型拒绝分析这张图片。",
+  "A model and one or two photos are required":
+    "请填写模型名并选择一张或两张图片。",
+  "Invalid Base URL": "无效的 Base URL。",
+  "Use HTTPS or a local loopback HTTP Base URL without credentials, query or fragment":
+    "请使用 HTTPS 或本机回环 HTTP 地址。Base URL 不可包含凭据、查询参数或片段。",
+  "Image exceeds the 100 MiB input limit": "图片超过 100 MiB 的输入上限。",
+  "The model did not return valid description and labels JSON":
+    "模型未返回有效的描述和标签 JSON。",
+  "The model returned an empty description": "模型返回的图片描述为空。",
+  "Image preparation failed": "准备图片失败。",
+  "Could not create the vision API client": "无法创建视觉 API 客户端。",
+  "Vision API request timed out": "视觉 API 请求超时。",
+  "Could not connect to the vision API": "无法连接视觉 API。",
+  "Could not read the vision API response": "无法读取视觉 API 响应。",
+  "Vision API response exceeded 1 MiB": "视觉 API 响应超过 1 MiB。",
+  "Invalid vision API response": "视觉 API 返回了无效响应。",
+  "The model returned no text": "模型未返回文本。",
   "Library requires a newer ImageManager":
     "请升级 ImageManager 后再打开此图库。",
   "Invalid ImageManager backup": "无效的 ImageManager 备份文件。",
@@ -99,6 +119,21 @@ const nativeErrors: Record<string, string> = {
 };
 export function errorText(message: unknown) {
   const text = String(message);
+  const status = /^Vision API returned HTTP (\d{3})$/.exec(text)?.[1];
+  if (status) {
+    const hints: Record<string, string> = {
+      "400":
+        "请确认模型支持图片输入，并检查服务端是否支持 OpenAI 格式的图片请求。",
+      "401": "请检查 API Key。应用重启后需要重新填写。",
+      "403": "请检查 API Key 是否有权访问这个模型。",
+      "404":
+        "请检查 Base URL、模型名称以及服务是否提供 chat/completions 接口。",
+      "413": "服务拒绝了请求的图片大小。",
+      "429": "请检查服务的调用频率限制或账户额度。",
+    };
+    const hint = hints[status];
+    if (hint) return `HTTP ${status} · ${tr(hint)}`;
+  }
   if (current !== "en") return nativeErrors[text] ?? text;
   for (const [key, value] of Object.entries(errors)) {
     if (text.startsWith(key) || text.startsWith("Error: " + key))

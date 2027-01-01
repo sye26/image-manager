@@ -4,6 +4,13 @@
 
 ## Unreleased / 尚未发布
 
+## 0.2.3
+
+- Use an OpenAI-compatible vision model for single-photo analysis, batches and side-by-side comparisons. Built-in local analysis remains available. 支持 OpenAI 兼容视觉模型进行单图分析、批量分析和双图对比，保留内置本地分析。
+- Test model connections with a generated image, accept full chat completion URLs, and show clearer API errors. 修复自定义模型首次请求的 TLS 初始化，支持用内置测试图验证连接、填写完整接口地址，以及查看更清楚的接口失败原因。
+- Organize Settings into fixed-height tabs with navigation on the left. 设置中心改为固定高度的左侧标签页，右侧内容独立滚动。
+- Show AI and manual tags next to photo details in list view and use smaller AI tags on grid thumbnails. 列表视图把 AI 和手动标签放到图片右侧，网格视图缩小缩略图上的 AI 标签。
+
 ## 0.2.2
 
 - Group photos by day, month or year, or hide date headings. Grid and list views remember your choice. 网格和列表支持按年月日、年月、年或不分组展示，并记住选择。

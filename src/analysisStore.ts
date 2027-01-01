@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { desktop } from "./library";
+import type { CustomAnalysis } from "./CustomAI";
 export type FaceSample = {
   vector: number[];
   box: [number, number, number, number];
@@ -17,6 +18,7 @@ function validFace(sample: FaceSample) {
   );
 }
 export type Analysis = {
+  custom?: CustomAnalysis;
   faces?: FaceSample[];
   labels: string[];
   qr?: string | null;
@@ -27,12 +29,14 @@ export function normalizeResult({
   qr,
   error,
   faces,
+  custom,
 }: Analysis): Analysis {
   const text = typeof qr === "string" && qr.trim() ? qr : null;
   const clean = labels.filter((v) => v !== "二维码");
   if (text) clean.push("二维码");
   return {
     labels: clean,
+    custom,
     qr: text,
     error: error || undefined,
     faces: Array.isArray(faces) ? faces.filter(validFace) : undefined,

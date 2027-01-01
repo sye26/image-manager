@@ -539,6 +539,7 @@ mod tests {
     }
     fn analysis() -> Analysis {
         Analysis {
+            custom: None,
             faces: None,
             labels: vec!["二维码".into()],
             qr: Some("test content".into()),

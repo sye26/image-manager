@@ -3,6 +3,8 @@ import { useState, useEffect, useRef } from "react";
 import { X, Columns2 } from "lucide-react";
 import { bytes, url, type Photo } from "./library";
 import type { Match } from "./Jobs";
+import { AICompare, type VisionConfig } from "./CustomAI";
+
 export function rankPhotos(
   a: Photo,
   b: Photo,
@@ -52,12 +54,14 @@ export function cleanupGroups(
   return { items, byPath };
 }
 export function Compare({
+  custom,
   items,
   selected,
   keep,
   onKeep,
   close,
 }: {
+  custom?: VisionConfig;
   items: Photo[];
   selected: string;
   keep: Photo;
@@ -142,6 +146,14 @@ export function Compare({
           </section>
         ))}
       </div>
+      {custom && (
+        <AICompare
+          key={JSON.stringify([keep.path, keep.hash, other.path, other.hash])}
+          config={custom}
+          left={keep}
+          right={other}
+        />
+      )}
       {items.length > 2 && (
         <label>
           {tr("选择对比图片")}

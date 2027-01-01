@@ -4,9 +4,13 @@
 
 ## English
 
-ImageManager reads photos in folders you add. The app runs its scanner, color analysis, face detection, QR decoder and similarity comparison on this device. It includes the face detector weights and has no account sign-in, photo upload or analytics service. A network share or synced folder you choose can still transfer files through its own provider.
+ImageManager reads photos in folders you add. The app runs its scanner, color analysis, face detection, QR decoder and similarity comparison on this device. It includes the face detector weights and has no account sign-in or analytics service. The built-in analysis does not upload photos. A network share or synced folder you choose can still transfer files through its own provider.
 
 Checking for updates contacts GitHub and its download servers. Startup checks are off by default. These requests expose standard connection data such as your IP address, but contain no photos, folder paths or analysis results. Installation requires an explicit click.
+
+### Optional custom AI
+
+On Windows, custom analysis and comparison send resized JPEGs to the OpenAI-compatible endpoint you choose after confirmation. The app re-encodes the images, so the request omits original paths and EXIF metadata. The service receives the visible image content, model name and API key if provided. The Base URL and model name are saved in WebView2 preferences, and the API key is kept in memory for the current session. Custom descriptions and labels are stored locally with other analysis and can appear in backups.
 
 ### What stays on the device
 
@@ -39,7 +43,11 @@ Removing a folder or hiding a photo may leave its descriptors on disk. Clear ana
 
 检查更新会访问 GitHub 和下载服务器。默认关闭启动检查。请求会暴露 IP 地址等常规连接信息，不发送图片、目录路径或分析结果。只有主动点击下载并安装后才会更新。
 
-ImageManager 读取你添加的目录，在本机扫描图片、分析色调、检测人脸、解码二维码并比较相似度。人脸检测模型随应用打包。应用没有账号登录、图片上传或统计服务。自行选择的共享目录或云同步目录可能由其提供方传输文件。
+ImageManager 读取你添加的目录，在本机扫描图片、分析色调、检测人脸、解码二维码并比较相似度。人脸检测模型随应用打包。应用没有账号登录或统计服务。内置分析不上传图片。自行选择的共享目录或云同步目录可能由其提供方传输文件。
+
+### 可选的自定义 AI
+
+Windows 桌面版在你确认后，会将缩小并重新编码的 JPEG 发送到你选择的 OpenAI 兼容接口。请求包含可见图片内容、模型名及你提供的 API Key，不包含原始文件路径和 EXIF 元数据。Base URL 和模型名保存在 WebView2 偏好设置中，API Key 仅在本次运行期间留在内存。自定义描述和标签与其他分析结果一起保存在本机，也可能出现在备份中。
 
 ### 数据位置
 

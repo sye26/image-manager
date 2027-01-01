@@ -99,6 +99,24 @@ test.beforeEach(async ({ page }) => {
               return localStorage.getItem("test-system-language") || "zh-CN";
             if (cmd === "load_analysis")
               return JSON.parse(localStorage.getItem("test-results") || "{}");
+            if (cmd === "test_custom_vision") {
+              if (!args.config.apiKey) throw "Vision API returned HTTP 401";
+              return;
+            }
+            if (cmd === "custom_vision") {
+              const calls = JSON.parse(
+                localStorage.getItem("vision-calls") || "[]",
+              );
+              calls.push(args.images.map((image) => image.path));
+              localStorage.setItem("vision-calls", JSON.stringify(calls));
+              if (args.config.model !== "local-vision")
+                throw Error("Unexpected model");
+              return {
+                description:
+                  args.images.length === 2 ? "左图曝光更均匀" : "海边的灯塔",
+                labels: args.images.length === 2 ? [] : ["灯塔"],
+              };
+            }
             if (cmd === "save_analysis") {
               const all = JSON.parse(
                 localStorage.getItem("test-results") || "{}",
@@ -196,6 +214,140 @@ test.beforeEach(async ({ page }) => {
   await page.goto("http://127.0.0.1:1421");
   await expect(page.locator(".photo")).toHaveCount(4);
 });
+test("custom model supports single analysis, batch analysis and comparison", async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    localStorage.setItem(
+      "test-results",
+      JSON.stringify({
+        hash0: { labels: ["文档", "二维码"], qr: "local-qr" },
+      }),
+    );
+    localStorage.setItem("similar-test", "yes");
+  });
+  await page.reload();
+  await page.locator(".settings-link").click();
+  await page.getByRole("tab", { name: "AI 与相似检测" }).click();
+  await page.getByLabel("Base URL").fill("http://localhost:11434/v1");
+  await page.getByLabel("模型名").fill("local-vision");
+  await page.getByRole("button", { name: "测试连接" }).click();
+  await expect(page.getByText(/HTTP 401/)).toBeVisible();
+  await page.getByLabel("API Key（可选）").fill("test-key");
+  await page.getByRole("button", { name: "测试连接" }).click();
+  await expect(page.getByText(/模型已返回测试图片/)).toBeVisible();
+  await page.getByRole("tab", { name: "外观与浏览" }).click();
+  await expect(page.getByLabel("Base URL")).toBeHidden();
+  await expect(page.getByLabel("界面语言")).toBeVisible();
+  await page.getByRole("tab", { name: "AI 与相似检测" }).click();
+  await expect(page.getByLabel("API Key（可选）")).toHaveValue("test-key");
+  await page.getByRole("button", { name: "保存自定义模型" }).click();
+  await expect(page.getByText("已保存自定义模型设置。")).toBeVisible();
+  await page.locator(".settings-modal .close").click();
+
+  await page.locator(".photo").filter({ hasText: "0.png" }).dblclick();
+  const single = page.getByRole("button", { name: "使用自定义模型分析" });
+  page.once("dialog", (dialog) => dialog.dismiss());
+  await single.click();
+  expect(
+    await page.evaluate(() => localStorage.getItem("vision-calls")),
+  ).toBeNull();
+  page.once("dialog", (dialog) => dialog.accept());
+  await single.click();
+  await expect(page.locator(".meta")).toContainText("海边的灯塔");
+  await expect(page.locator(".meta")).toContainText("文档");
+  await expect(page.locator(".meta")).toContainText("local-qr");
+  await page.locator(".meta .close").click();
+
+  await page.getByRole("button", { name: "分析选项" }).click();
+  page.once("dialog", (dialog) => dialog.accept());
+  await page
+    .getByRole("button", { name: "自定义 AI 分析", exact: true })
+    .click();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => JSON.parse(localStorage.getItem("vision-calls") || "[]").length,
+      ),
+    )
+    .toBe(5);
+  await page.getByRole("button", { name: /^相似图片/ }).click();
+  await page.getByRole("button", { name: "检测相似图片" }).click();
+  await expect(page.locator(".photo")).toHaveCount(4);
+  await page.getByTitle("图片对比").first().click();
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: "AI 对比", exact: true }).click();
+  await expect(page.locator(".compare")).toContainText("左图曝光更均匀");
+  expect(
+    await page.evaluate(
+      () =>
+        JSON.parse(localStorage.getItem("vision-calls") || "[]").at(-1).length,
+    ),
+  ).toBe(2);
+
+  await page.reload();
+  await page.locator(".settings-link").click();
+  await page.getByRole("tab", { name: "AI 与相似检测" }).click();
+  await expect(page.getByLabel("模型名")).toHaveValue("local-vision");
+  await expect(page.getByLabel("API Key（可选）")).toHaveValue("");
+  await page.setViewportSize({ width: 420, height: 640 });
+  const form = page.locator(".custom-ai-settings");
+  const fields = await form.locator("input").evaluateAll((inputs) =>
+    inputs.map((input) => {
+      const { left, right, top, bottom } = input.getBoundingClientRect();
+      return { left, right, top, bottom };
+    }),
+  );
+  const bounds = (await form.boundingBox())!;
+  for (const field of fields) {
+    expect(field.left).toBeGreaterThan(bounds.x);
+    expect(field.right).toBeLessThan(bounds.x + bounds.width);
+    expect(field.left).toBeCloseTo(fields[0].left);
+    expect(field.right).toBeCloseTo(fields[0].right);
+  }
+  expect(fields[1].top).toBeGreaterThan(fields[0].bottom);
+  expect(fields[2].top).toBeGreaterThan(fields[1].bottom);
+});
+
+test("settings tabs keep the dialog size and scroll content independently", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 420, height: 440 });
+  await page.locator(".settings-link").click();
+  const settings = page.locator(".settings-modal");
+  const tabs = settings.getByRole("tablist");
+  const panel = settings.getByRole("tabpanel");
+  const initial = await settings.boundingBox();
+  expect((await tabs.boundingBox())!.x).toBeLessThan(
+    (await panel.boundingBox())!.x,
+  );
+
+  await tabs.getByRole("tab", { name: "外观与浏览" }).focus();
+  await page.keyboard.press("ArrowDown");
+  await expect(
+    tabs.getByRole("tab", { name: "AI 与相似检测", selected: true }),
+  ).toBeFocused();
+  await expect(page.getByLabel("Base URL")).toBeVisible();
+  expect(await settings.boundingBox()).toEqual(initial);
+  await panel.evaluate((element) => {
+    element.scrollTop = element.scrollHeight;
+  });
+  expect(await panel.evaluate((element) => element.scrollTop)).toBeGreaterThan(
+    0,
+  );
+
+  await tabs.getByRole("tab", { name: "缓存与备份" }).click();
+  await expect(
+    panel.getByRole("heading", { name: "备份与恢复" }),
+  ).toBeVisible();
+  expect(await panel.evaluate((element) => element.scrollTop)).toBe(0);
+  expect(await settings.boundingBox()).toEqual(initial);
+
+  await tabs.getByRole("tab", { name: "软件更新" }).click();
+  await expect(panel.getByRole("button", { name: "检查更新" })).toBeVisible();
+  expect(await settings.boundingBox()).toEqual(initial);
+});
+
 test("date grouping follows sort order and persists across layouts and reloads", async ({
   page,
 }) => {
@@ -335,6 +487,14 @@ test("analysis status works with dimensions, dates and both thumbnail views", as
       }),
     ),
   );
+  await page.evaluate(() =>
+    localStorage.setItem(
+      "test-marks",
+      JSON.stringify({
+        "album/1.png|hash1": { tags: ["自定义标签"] },
+      }),
+    ),
+  );
   await page.reload();
   const status = page.getByLabel("AI 分析状态");
   const photos = page.locator(".photo");
@@ -347,7 +507,11 @@ test("analysis status works with dimensions, dates and both thumbnail views", as
     "二维码",
   ]);
   await page.getByTitle("列表视图").click();
-  await expect(page.locator(".rows .thumbnail .ai-labels span")).toHaveCount(4);
+  await expect(page.locator(".rows .thumbnail .ai-labels")).toHaveCount(0);
+  await expect(page.locator(".rows .caption .ai-labels span")).toHaveCount(4);
+  await expect(page.locator(".rows .caption .manual-labels")).toHaveText(
+    "自定义标签",
+  );
   await page.locator(".thumbnail img").click();
   await expect(page.locator(".meta strong")).toHaveText("1.png");
   await page.keyboard.press("Escape");
@@ -359,7 +523,8 @@ test("analysis status works with dimensions, dates and both thumbnail views", as
   await expect(photos).toHaveCount(0);
   await status.selectOption("分析失败");
   await expect(photos).toHaveCount(1);
-  await expect(page.locator(".failure-badge")).toHaveText("分析失败");
+  await expect(page.locator(".thumbnail .failure-badge")).toHaveCount(0);
+  await expect(page.locator(".caption .failure-badge")).toHaveText("分析失败");
   await page.getByText("重置筛选", { exact: true }).click();
   await expect(photos).toHaveCount(4);
   await expect(status).toHaveValue("");
@@ -723,7 +888,7 @@ test("only decoded nonblank QR text counts after reload", async ({ page }) => {
     .getByText("二维码", { exact: true })
     .click();
   await expect(page.locator(".photo")).toHaveCount(1);
-  await expect(page.locator(".caption span")).toHaveText("2.png");
+  await expect(page.locator(".caption > span")).toHaveText("2.png");
   await page.locator(".photo img").click();
   await expect(page.locator(".qr pre")).toHaveText("内容");
 });
@@ -904,7 +1069,9 @@ test("switch language in place and persist settings", async ({ page }) => {
   const panel = page.locator(".preferences");
   await panel.getByLabel("Photo view").selectOption("list");
   await panel.locator("input[type=range]").fill("224");
+  await page.getByRole("tab", { name: "AI and similarity" }).click();
   await panel.getByLabel("Similarity threshold").selectOption("98");
+  await page.getByRole("tab", { name: "Appearance" }).click();
   await panel.getByLabel("Language").selectOption("zh-CN");
   await expect(page.locator(".modal h2")).toHaveText("设置中心");
   await panel.getByLabel("界面语言").selectOption("en");
@@ -1051,14 +1218,11 @@ test("theme follows system, persists, and storage actions require review", async
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await page.locator(".settings-link").click();
   await page.getByLabel("主题").selectOption("dark");
+  const storage = page.getByRole("tab", { name: "缓存与备份" });
+  await storage.click();
   await page.getByLabel("监听文件夹变化").uncheck();
-  await expect(page.locator(".expand-storage")).toBeVisible();
-  await page.locator(".storage > summary").click();
-  await expect(page.locator(".collapse-storage")).toBeVisible();
-  await page.locator(".cache summary").click();
-  await expect(page.locator(".usage").first()).toBeHidden();
+  await expect(page.locator(".usage").first()).toBeVisible();
   await expect(page.locator(".backup-actions")).toBeVisible();
-  await page.locator(".cache summary").click();
   await page.screenshot({ path: "test-results/v2-settings.png" });
   await page.locator(".usage button").first().click();
   await page.locator(".removal").getByText("继续").click();
@@ -1075,6 +1239,7 @@ test("theme follows system, persists, and storage actions require review", async
   await page.locator(".restore").getByText("取消", { exact: true }).click();
   await page.reload();
   await page.locator(".settings-link").click();
+  await storage.click();
   await expect(page.getByLabel("监听文件夹变化")).not.toBeChecked();
 });
 
@@ -1145,13 +1310,13 @@ test("group similar faces across photos and keep people in one frame apart", asy
   await expect(page.locator(".photo")).toHaveCount(3);
   await page.locator(".face-preview").first().click();
   await expect(page.locator(".photo")).toHaveCount(2);
-  await expect(page.locator(".caption span")).toHaveText(["1.png", "0.png"]);
+  await expect(page.locator(".caption > span")).toHaveText(["1.png", "0.png"]);
   await page.locator(".language-toggle").click();
   await page.locator(".face-preview").last().click();
-  await expect(page.locator(".caption span")).toHaveText(["2.png", "0.png"]);
+  await expect(page.locator(".caption > span")).toHaveText(["2.png", "0.png"]);
   await page.getByRole("button", { name: "Group by face" }).click();
   await page.locator(".search input").fill("cat");
-  await expect(page.locator(".caption span")).toHaveText("3.png");
+  await expect(page.locator(".caption > span")).toHaveText("3.png");
 });
 test("update only older analyses without repeating completed or new photos", async ({
   page,
@@ -1234,6 +1399,7 @@ test("manual update checks, retries and signed installer failure", async ({
   page,
 }) => {
   await page.locator(".settings-link").click();
+  await page.getByRole("tab", { name: "软件更新" }).click();
   const check = page.getByRole("button", { name: "检查更新", exact: true });
   await expect(page.getByLabel("启动时检查更新")).not.toBeChecked();
   await check.click();
@@ -1256,6 +1422,7 @@ test("manual update checks, retries and signed installer failure", async ({
 });
 test("startup opt-in and portable updates in English", async ({ page }) => {
   await page.locator(".settings-link").click();
+  await page.getByRole("tab", { name: "软件更新" }).click();
   await page.getByLabel("启动时检查更新").check();
   await page.evaluate(() => {
     localStorage.setItem("test-update", "portable");
@@ -1264,6 +1431,7 @@ test("startup opt-in and portable updates in English", async ({ page }) => {
   await page.reload();
   await expect(page.locator(".update-badge")).toHaveText("v1.2.3");
   await page.locator(".settings-link").click();
+  await page.getByRole("tab", { name: "Software updates" }).click();
   await expect(page.getByLabel("Check for updates on startup")).toBeChecked();
   await expect(page.getByText("Open downloads")).toBeVisible();
   await expect(page.getByText("Download and install")).toHaveCount(0);

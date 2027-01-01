@@ -5,7 +5,7 @@
 <h1 align="center">ImageManager</h1>
 
 <p align="center">
-  <img src="docs/project-info.svg" alt="v0.2.2 · Windows x64 · Tauri 2 · React 19 · Apache-2.0">
+  <img src="docs/project-info.svg" alt="v0.2.3 · Windows x64 · Tauri 2 · React 19 · Apache-2.0">
 </p>
 
 <p align="center">
@@ -56,7 +56,7 @@ Select photos directly in the viewer. Closing it returns to the last viewed phot
 
 **Before deleting:** Hiding a photo or removing a folder preserves the original. Desktop deletion asks twice and requests the Windows Recycle Bin. Cancel any Windows prompt for permanent deletion if you need recovery.
 
-## Using 0.2.2 on Windows
+## Using 0.2.3 on Windows
 
 The interface defaults to **Compact**. Choose **Settings → Interface layout → Standard** for more space in the sidebar, search and action bars, filters, and photo grid or list. The change takes effect immediately and preserves your thumbnail size and filters. Earlier sidebar spacing preferences carry over.
 
@@ -80,6 +80,12 @@ Run **AI analysis**, then open **AI categories**. Use the arrow next to AI analy
 - Screenshot, Chat, Document and Receipt labels use page layout, contrast, text lines and panel shapes. They do not extract text. Dark themes, cropped pages, QR codes and complex backgrounds can affect results.
 
 Face descriptors are sensitive local data. JSON backups exclude them. See [Privacy](PRIVACY.md#english) for retention and removal.
+
+## Custom AI models
+
+On Windows, open **Settings → AI and similarity → Custom AI model** and enter an OpenAI-compatible Base URL (usually ending in `/v1`), a vision model name and an optional API key. Settings remember the URL and model name. The API key is kept for the current session. You can also enter a full `/chat/completions` URL. **Test connection** sends a generated color swatch so you can check the model before saving the settings.
+
+Use **Analyze with custom model** in photo details, **Custom AI analysis** in the toolbar dropdown for a batch, or **AI comparison** in the side-by-side viewer. Before each request, the app shows the destination and photo count. Descriptions and labels from custom analysis are searchable. The main **AI analysis** button continues to run the built-in local model.
 
 ## Screenshots
 

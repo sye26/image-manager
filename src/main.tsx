@@ -1,3 +1,4 @@
+import { confirmVision, CustomAISettings, loadVisionConfig } from "./CustomAI";
 import { PeopleBar, usePeople } from "./People";
 import { useMarks, relocate, initialMarks, type Marks } from "./markStore";
 import { useUpdates } from "./Updates";
@@ -112,6 +113,11 @@ const dateGroups = [
 ];
 function App({ initialData }: { initialData: Marks }) {
   const locale = useLanguage();
+  const [visionConfig, setVisionConfig] = useState(loadVisionConfig);
+  const custom =
+    desktop && visionConfig.baseUrl && visionConfig.model
+      ? visionConfig
+      : undefined;
   const [saved, setSaved] = useState<Record<string, Analysis>>({});
   const [historyStatus, setHistoryStatus] = useState<
     "loading" | "ready" | "error"
@@ -264,7 +270,7 @@ function App({ initialData }: { initialData: Marks }) {
     picker = useRef<HTMLInputElement>(null),
     area = useRef<HTMLElement>(null),
     abort = useRef(false);
-  function mark(p: Photo): Mark {
+  function localMark(p: Photo): Mark {
     const m = marks[id(p)] || {};
     if (saved[p.hash]) return { ...m, ai: saved[p.hash].labels };
     // Legacy tags did not carry the decoded payload.
@@ -272,13 +278,24 @@ function App({ initialData }: { initialData: Marks }) {
       ? { ...m, ai: m.ai.filter((v) => v !== "二维码") }
       : m;
   }
-  function analysisStatus(p: Photo) {
+  function mark(p: Photo): Mark {
+    const m = localMark(p);
+    const result = saved[p.hash]?.custom?.result;
+    return result
+      ? { ...m, ai: unique([...(m.ai || []), ...result.labels]) }
+      : m;
+  }
+  function localAnalysisStatus(p: Photo) {
     const record = saved[p.hash];
     if (record?.error) return "分析失败";
     if (record?.labels.length) return "已分析";
     const legacy = marks[id(p)]?.ai;
     // A legacy QR tag needs a new scan because its text was never saved.
     return legacy?.length && !legacy.includes("二维码") ? "已分析" : "未分析";
+  }
+  function analysisStatus(p: Photo) {
+    const local = localAnalysisStatus(p);
+    return local === "未分析" && saved[p.hash]?.custom ? "已分析" : local;
   }
   function update(items: Photo[], change: (m: Mark) => Mark) {
     setMarks((prev) => {
@@ -497,15 +514,31 @@ function App({ initialData }: { initialData: Marks }) {
   const comparison = clean.byPath.get(compare);
   const manager = useJobs(
     say,
-    async (p, data) => {
+    async (p, data, provider) => {
+      const previous = saved[p.hash];
+      if (provider) {
+        if (!data.vision) return;
+        const result: Analysis = {
+          ...previous,
+          labels: previous?.labels || localMark(p).ai || [],
+          custom: {
+            baseUrl: provider.baseUrl,
+            model: provider.model,
+            result: data.vision,
+          },
+        };
+        await saveAnalysis(p.hash, result);
+        setSaved((prev) => ({ ...prev, [p.hash]: result }));
+        return;
+      }
       const result = data.error
         ? {
             ...saved[p.hash],
-            labels: mark(p).ai || [],
+            labels: localMark(p).ai || [],
             qr: saved[p.hash]?.qr,
             error: data.error,
           }
-        : normalizeResult(data);
+        : normalizeResult({ ...data, custom: previous?.custom });
       await saveAnalysis(p.hash, result);
       setSaved((prev) => ({ ...prev, [p.hash]: result }));
     },
@@ -522,6 +555,10 @@ function App({ initialData }: { initialData: Marks }) {
     },
   );
   const analysis = manager.active("ai");
+  const customJob = manager.jobs.find((job) => job.custom);
+  const detailCustomError =
+    detail &&
+    customJob?.errors.find(({ photo }) => photo.hash === detail.hash)?.message;
   const detection = manager.active("similar");
   const people = usePeople(
     groupFaces && view === tabs[3],
@@ -545,7 +582,7 @@ function App({ initialData }: { initialData: Marks }) {
       visible,
       visible.filter((p) => mark(p).favorite),
       visible.filter((p) => freq.get(p.hash)! > 1),
-      visible.filter((p) => mark(p).ai?.length),
+      visible.filter((p) => mark(p).ai?.length || saved[p.hash]?.custom),
       photos.filter((p) => mark(p).hidden),
       similarRows.items,
       visible.filter((p) => saved[p.hash]?.qr?.trim()),
@@ -577,6 +614,7 @@ function App({ initialData }: { initialData: Marks }) {
             ...(mark(p).tags || []),
             ...(mark(p).ai || []),
             ...(mark(p).ai || []).map(english),
+            saved[p.hash]?.custom?.result.description,
           ]
             .join(" ")
             .toLowerCase()
@@ -835,8 +873,8 @@ function App({ initialData }: { initialData: Marks }) {
       if (seen.has(p.hash)) return false;
       seen.add(p.hash);
       if (upgrade)
-        return analysisStatus(p) === "已分析" && !saved[p.hash]?.faces;
-      return force || analysisStatus(p) !== "已分析";
+        return localAnalysisStatus(p) === "已分析" && !saved[p.hash]?.faces;
+      return force || localAnalysisStatus(p) !== "已分析";
     });
     return {
       items,
@@ -852,6 +890,19 @@ function App({ initialData }: { initialData: Marks }) {
     if (!plan.items.length)
       return say(tr("当前范围内的图片均已分析，无需重复处理"));
     manager.start({ kind: "ai", force, ...plan });
+  }
+  function startCustom(items: Photo[]) {
+    if (!custom || analysis || progress || historyStatus !== "ready") return;
+    const uniqueItems = [...new Map(items.map((p) => [p.hash, p])).values()];
+    if (!uniqueItems.length || !confirmVision(custom, uniqueItems.length))
+      return;
+    showOptions(false);
+    manager.start({
+      kind: "ai",
+      items: uniqueItems,
+      custom,
+      duplicates: items.length - uniqueItems.length,
+    });
   }
   async function run(mode: string) {
     const items = targets.length ? targets : results;
@@ -1156,7 +1207,8 @@ function App({ initialData }: { initialData: Marks }) {
                 </button>
                 {analyzeItems.some(
                   (p) =>
-                    analysisStatus(p) === "已分析" && !saved[p.hash]?.faces,
+                    localAnalysisStatus(p) === "已分析" &&
+                    !saved[p.hash]?.faces,
                 ) && (
                   <button onClick={() => startAnalysis(false, true)}>
                     <ScanFace />
@@ -1167,6 +1219,12 @@ function App({ initialData }: { initialData: Marks }) {
                   <RefreshCw />
                   {tr("强制重新分析")}
                 </button>
+                {custom && (
+                  <button onClick={() => startCustom(analyzeItems)}>
+                    <Sparkles />
+                    {tr("自定义 AI 分析")}
+                  </button>
+                )}
                 <small>{tr("人脸特征仅保存在本机，不随备份导出。")}</small>
               </div>
             )}
@@ -1601,9 +1659,30 @@ function App({ initialData }: { initialData: Marks }) {
                     : ""
               }
               render={(p) => {
-                const ai = mark(p).ai || [];
+                const marks = mark(p);
+                const ai = marks.ai || [];
                 const group = cleaning ? clean.byPath.get(p.path) : undefined;
                 const failure = saved[p.hash]?.error;
+                const failureBadge = failure && (
+                  <span className="failure-badge" title={errorText(failure)}>
+                    {tr("分析失败")}
+                  </span>
+                );
+                const aiLabels = ai.length > 0 && (
+                  <div
+                    className="ai-labels"
+                    role="group"
+                    aria-label={
+                      failure ? tr("上次识别标签") : tr("AI 识别标签")
+                    }
+                  >
+                    {ai.map((label) => (
+                      <span key={label} title={tr(label)}>
+                        {tr(label)}
+                      </span>
+                    ))}
+                  </div>
+                );
                 return (
                   <div className="item" key={p.path}>
                     <div
@@ -1631,26 +1710,8 @@ function App({ initialData }: { initialData: Marks }) {
                             else preview(p);
                           }}
                         />
-                        {failure && (
-                          <span
-                            className="failure-badge"
-                            title={errorText(failure)}
-                          >
-                            {tr("分析失败")}
-                          </span>
-                        )}
-                        {ai.length > 0 && (
-                          <div
-                            className="ai-labels"
-                            aria-label={
-                              failure ? tr("上次识别标签") : tr("AI 识别标签")
-                            }
-                          >
-                            {ai.map((label) => (
-                              <span key={label}>{tr(label)}</span>
-                            ))}
-                          </div>
-                        )}
+                        {!list && failureBadge}
+                        {!list && aiLabels}
                       </div>
                       <button
                         title={tr("选择")}
@@ -1681,6 +1742,26 @@ function App({ initialData }: { initialData: Marks }) {
                           {p.width} × {p.height} · {bytes(p.size)}
                           {list && " · " + day(p)}
                         </small>
+                        {list &&
+                        (failure || ai.length > 0 || marks.tags?.length) ? (
+                          <div className="caption-labels">
+                            {failureBadge}
+                            {aiLabels}
+                            {!!marks.tags?.length && (
+                              <div
+                                className="manual-labels"
+                                role="group"
+                                aria-label={tr("标签")}
+                              >
+                                {marks.tags.map((tag) => (
+                                  <span key={tag} title={tag}>
+                                    {tag}
+                                  </span>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        ) : null}
                         {group && (
                           <div
                             className="suggest"
@@ -1732,11 +1813,7 @@ function App({ initialData }: { initialData: Marks }) {
                           </div>
                         )}
                       </div>
-                      {isQR ? (
-                        <CodeCard text={saved[p.hash].qr!} />
-                      ) : (
-                        list && <span>{mark(p).tags?.join(" · ")}</span>
-                      )}
+                      {isQR && <CodeCard text={saved[p.hash].qr!} />}
                       <button
                         title={tr("收藏")}
                         className={"heart " + (mark(p).favorite ? "red" : "")}
@@ -1793,6 +1870,7 @@ function App({ initialData }: { initialData: Marks }) {
       )}
       {comparison && (
         <Compare
+          custom={custom}
           selected={compare}
           items={comparison.items}
           keep={comparison.keeper}
@@ -1868,16 +1946,46 @@ function App({ initialData }: { initialData: Marks }) {
                   {tr("分析失败 ·")} {errorText(saved[detail.hash].error)}
                 </p>
               )}
-              {mark(detail).ai?.length ? (
+              {localMark(detail).ai?.length ? (
                 <p>
                   {saved[detail.hash]?.error && tr("上次结果 ·") + " "}
-                  {mark(detail).ai?.map(tr).join(" · ")}
+                  {localMark(detail).ai?.map(tr).join(" · ")}
                 </p>
               ) : (
                 !saved[detail.hash]?.error && <p>{tr("尚未分析")}</p>
               )}
               {saved[detail.hash]?.qr && (
                 <QrContent key={id(detail)} text={saved[detail.hash].qr!} />
+              )}
+              {(custom || saved[detail.hash]?.custom) && (
+                <section className="custom-ai-result">
+                  <h3>{tr("自定义 AI 分析")}</h3>
+                  {custom && (
+                    <button
+                      disabled={
+                        !!analysis || !!progress || historyStatus !== "ready"
+                      }
+                      onClick={() => startCustom([detail])}
+                    >
+                      <Sparkles />
+                      {tr("使用自定义模型分析")}
+                    </button>
+                  )}
+                  {detailCustomError && (
+                    <p className="analysis-error" role="alert">
+                      {detailCustomError}
+                    </p>
+                  )}
+                  {saved[detail.hash]?.custom && (
+                    <>
+                      <p>{saved[detail.hash].custom?.model}</p>
+                      <p>{saved[detail.hash].custom?.result.description}</p>
+                      <p>
+                        {saved[detail.hash].custom?.result.labels.join(" · ")}
+                      </p>
+                    </>
+                  )}
+                </section>
               )}
               <h3>{tr("标签")}</h3>
               <div className="chips">
@@ -1953,28 +2061,39 @@ function App({ initialData }: { initialData: Marks }) {
                 setList={L}
                 setSize={resize}
                 setThreshold={setThreshold}
-              >
-                <Maintenance
-                  updates={(locked) =>
-                    updates.panel(locked || scanning.current || !!busy)
-                  }
-                  watching={watching}
-                  changeWatch={(v) => {
-                    setWatch(v);
-                    localStorage.setItem("watch-folders", v ? "on" : "off");
-                  }}
-                  locked={
-                    !!analysis ||
-                    !!detection ||
-                    !!progress ||
-                    historyStatus !== "ready"
-                  }
-                  incomplete={incomplete}
-                  ask={askRemoval}
-                  flush={flush}
-                  cleared={cleared}
-                />
-              </SettingsPanel>
+                model={
+                  desktop && (
+                    <CustomAISettings
+                      config={visionConfig}
+                      onSave={setVisionConfig}
+                      locked={!!analysis}
+                    />
+                  )
+                }
+                maintenance={(section) => (
+                  <Maintenance
+                    section={section}
+                    updates={(locked) =>
+                      updates.panel(locked || scanning.current || !!busy)
+                    }
+                    watching={watching}
+                    changeWatch={(v) => {
+                      setWatch(v);
+                      localStorage.setItem("watch-folders", v ? "on" : "off");
+                    }}
+                    locked={
+                      !!analysis ||
+                      !!detection ||
+                      !!progress ||
+                      historyStatus !== "ready"
+                    }
+                    incomplete={incomplete}
+                    ask={askRemoval}
+                    flush={flush}
+                    cleared={cleared}
+                  />
+                )}
+              />
             ) : dialog === "关于" ? (
               <p>
                 ImageManager {version}

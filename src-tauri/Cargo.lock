@@ -1584,7 +1584,7 @@ dependencies = [
 
 [[package]]
 name = "image-manager"
-version = "0.2.2"
+version = "0.2.3"
 dependencies = [
  "base64 0.22.1",
  "image",
@@ -1595,6 +1595,7 @@ dependencies = [
  "reqwest",
  "rfd",
  "rusqlite",
+ "rustls",
  "semver",
  "serde",
  "serde_json",

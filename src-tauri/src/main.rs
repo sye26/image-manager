@@ -3,6 +3,7 @@ mod colors;
 mod native;
 mod storage;
 mod updates;
+mod vision_api;
 use base64::{engine::general_purpose::STANDARD, Engine};
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
@@ -458,6 +459,8 @@ struct FaceSample {
 #[derive(Serialize, Deserialize)]
 struct Analysis {
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    custom: Option<vision_api::CustomAnalysis>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     faces: Option<Vec<FaceSample>>,
     labels: Vec<String>,
     qr: Option<String>,
@@ -546,6 +549,8 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             system_language,
+            vision_api::custom_vision,
+            vision_api::test_custom_vision,
             updates::check_update,
             updates::install_update,
             updates::open_releases,
@@ -577,6 +582,7 @@ mod tests {
         let dir = Path::new("target").join(format!("test-analysis-{}", std::process::id()));
         let hash = "a".repeat(64);
         let mut result = Analysis {
+            custom: None,
             faces: None,
             labels: vec!["二维码".into()],
             qr: Some("内容".into()),
