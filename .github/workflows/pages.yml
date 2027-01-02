@@ -42,7 +42,7 @@ jobs:
             jq -e --arg name "$file" '.assets | any(.name == $name and .state == "uploaded")' <<< "$release"
           done
           node site/build.mjs "$tag"
-      - uses: actions/upload-pages-artifact@v4
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: .generated/pages
 
